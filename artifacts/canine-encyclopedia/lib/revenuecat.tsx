@@ -38,6 +38,18 @@ export const PACKAGE_ALL_SCANNERS = "all_scanners_package";
 export const ENTITLEMENT_CARTOON = "dog_cartoon";
 export const PACKAGE_CARTOON = "dog_cartoon_package";
 
+// ─── Weekly subscription ("WUD Pro") ─────────────────────────────────────────
+// £3.99/week with a 3-day free trial (introductory offer set in App Store
+// Connect). Unlocks everything the Full Story Bundle and Cartoonify unlock,
+// plus a weekly allowance of cartoon and poster generations (see
+// PRO_ALLOWANCE). The one-off purchases stay on sale alongside it.
+export const ENTITLEMENT_PRO = "pro";
+export const PACKAGE_WEEKLY = "$rc_weekly";
+export const PRO_ALLOWANCE = {
+  trial: { cartoon: 3, poster: 2 },
+  paid: { cartoon: 10, poster: 5 },
+};
+
 // ─── Pup-Grade Products ──────────────────────────────────────────────────────
 export const PUPGRADE_PRODUCT_IDS: Record<string, string> = {
   bark_translator:   "pupgrade_bark_translator",
@@ -149,7 +161,13 @@ function useSubscriptionContext() {
   // together as one combined purchase. The three old individual 99p IAPs
   // (age_calculator_package, personality_package) are legacy and no longer
   // sold — they are ignored here deliberately.
-  const hasBundlePurchase = !!active[ENTITLEMENT_MIXED_BREED];
+  const proEnt = active[ENTITLEMENT_PRO];
+  const hasPro = !!proEnt;
+  const proIsTrial = proEnt?.periodType === "TRIAL";
+  // Changes every time the subscription starts, renews or moves from trial to
+  // paid, so the app can top up the weekly allowance exactly once per period.
+  const proPeriodKey = proEnt ? `${proEnt.periodType}:${proEnt.latestPurchaseDate}` : null;
+  const hasBundlePurchase = !!active[ENTITLEMENT_MIXED_BREED] || hasPro;
   const hasAllScanners = hasBundlePurchase;
   const hasMixedBreed = hasBundlePurchase;
   const hasAgeCalc = hasBundlePurchase;
@@ -162,6 +180,10 @@ function useSubscriptionContext() {
 
   const packageFor = (identifier: string): PurchasesPackage | undefined =>
     offeringsQuery.data?.current?.availablePackages.find((p) => p.identifier === identifier);
+
+  const weeklyPackage: PurchasesPackage | undefined =
+    packageFor(PACKAGE_WEEKLY) ??
+    offeringsQuery.data?.current?.availablePackages.find((p) => p.packageType === "WEEKLY");
 
   return {
     customerInfo: customerInfoQuery.data,
@@ -177,6 +199,10 @@ function useSubscriptionContext() {
     hasTrickTrainer,
     hasAllScanners,
     hasCartoon,
+    hasPro,
+    proIsTrial,
+    proPeriodKey,
+    weeklyPackage,
     packageFor,
     purchase: purchaseMutation.mutateAsync,
     restore: restoreMutation.mutateAsync,

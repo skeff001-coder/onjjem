@@ -60,6 +60,7 @@ import {
   PACKAGE_TRICK_TRAINER,
   PACKAGE_ALL_SCANNERS,
   PACKAGE_CARTOON,
+  PRO_ALLOWANCE,
 } from "@/lib/revenuecat";
 import { COLLAGE_ONLY } from "@/constants/recordingMode";
 
@@ -1440,6 +1441,10 @@ export default function ScannerScreen() {
     hasTrickTrainer,
     hasAllScanners,
     hasCartoon,
+    hasPro,
+    proIsTrial,
+    proPeriodKey,
+    weeklyPackage,
     packageFor,
     purchase,
     restore,
@@ -1519,6 +1524,27 @@ export default function ScannerScreen() {
       setPosterUsesLoaded(true);
     })();
   }, []);
+
+  // WUD Pro (weekly subscription): top up the cartoon and poster allowance
+  // once per subscription period (trial, then each weekly renewal). Never
+  // lowers a bigger balance someone already bought as a one-off.
+  useEffect(() => {
+    if (!hasPro || !proPeriodKey || !cartoonUsesLoaded || !posterUsesLoaded) return;
+    (async () => {
+      const last = await AsyncStorage.getItem("wud_pro_period");
+      if (last === proPeriodKey) return;
+      const allowance = proIsTrial ? PRO_ALLOWANCE.trial : PRO_ALLOWANCE.paid;
+      const c = Math.max(cartoonUsesRemaining, allowance.cartoon);
+      const pz = Math.max(posterUsesRemaining, allowance.poster);
+      await AsyncStorage.multiSet([
+        ["wud_cartoon_paid_uses", String(c)],
+        ["wud_poster_paid_uses", String(pz)],
+        ["wud_pro_period", proPeriodKey],
+      ]);
+      setCartoonUsesRemaining(c);
+      setPosterUsesRemaining(pz);
+    })();
+  }, [hasPro, proIsTrial, proPeriodKey, cartoonUsesLoaded, posterUsesLoaded]);
 
   const isWeb = Platform.OS === "web";
   const topPad = isWeb ? 67 : insets.top;
@@ -2060,6 +2086,30 @@ export default function ScannerScreen() {
           startScan(purchaseTarget.id);
         }
       }
+    } catch (e: any) {
+      if (!e?.userCancelled) Alert.alert("Purchase failed", e?.message ?? "Please try again.");
+    } finally {
+      setIsBuying(false);
+    }
+  };
+
+  // Start the 3-day free trial of WUD Pro (then the weekly price).
+  const handleSubscribe = async () => {
+    if (isWeb) {
+      setWebPromptVisible(true);
+      setPurchaseModalVisible(false);
+      return;
+    }
+    if (!weeklyPackage) {
+      Alert.alert("Not available", "The free trial isn't available right now. Please try again later.");
+      return;
+    }
+    if (Platform.OS !== "web") Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    setIsBuying(true);
+    try {
+      await purchase(weeklyPackage);
+      if (Platform.OS !== "web") Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      setPurchaseModalVisible(false);
     } catch (e: any) {
       if (!e?.userCancelled) Alert.alert("Purchase failed", e?.message ?? "Please try again.");
     } finally {
@@ -2649,6 +2699,46 @@ export default function ScannerScreen() {
                     ? "Get 3 cartoon scans — choose from Animated Movie, Oil Painting or Pop Art styles. One-time purchase."
                     : "Unlock your dog's full DNA, Age & Personality story. One-time purchase."}
                 </Text>
+                {!hasPro && weeklyPackage && (
+                  <View style={{ width: "100%", borderWidth: 2, borderColor: colors.gold, borderRadius: 16, padding: 14, marginBottom: 14, alignItems: "center" }}>
+                    <Text style={{ fontSize: 16, fontWeight: "800", color: colors.foreground, textAlign: "center" }}>
+                      {weeklyPackage.product.introPrice ? "Try everything FREE for 3 days" : "Unlock everything with WUD Pro"}
+                    </Text>
+                    <Text style={{ fontSize: 13, color: colors.mutedForeground, textAlign: "center", marginTop: 4 }}>
+                      Breed DNA, Age, Personality, cartoons and movie posters.
+                    </Text>
+                    <TouchableOpacity
+                      onPress={handleSubscribe}
+                      disabled={isBuying}
+                      style={[styles.purchaseBtn, { backgroundColor: colors.gold, marginTop: 10, width: "100%" }]}
+                    >
+                      {isBuying ? (
+                        <ActivityIndicator color="#0a0e1a" size="small" />
+                      ) : (
+                        <Text style={[styles.purchaseBtnText, { color: "#0a0e1a" }]}>
+                          {weeklyPackage.product.introPrice ? "Start free trial" : `Subscribe — ${weeklyPackage.product.priceString}/week`}
+                        </Text>
+                      )}
+                    </TouchableOpacity>
+                    <Text style={{ fontSize: 11, color: colors.mutedForeground, textAlign: "center", marginTop: 8, lineHeight: 15 }}>
+                      {weeklyPackage.product.introPrice ? "3 days free, then " : ""}{weeklyPackage.product.priceString} per week. Renews automatically until cancelled. Cancel any time in Settings › Apple ID › Subscriptions, at least 24 hours before the {weeklyPackage.product.introPrice ? "trial" : "period"} ends.
+                    </Text>
+                    <View style={{ flexDirection: "row", gap: 16, marginTop: 6 }}>
+                      <TouchableOpacity onPress={() => Linking.openURL("https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")}>
+                        <Text style={{ fontSize: 11, color: colors.gold, textDecorationLine: "underline" }}>Terms of Use</Text>
+                      </TouchableOpacity>
+                      <TouchableOpacity onPress={() => Linking.openURL(`https://${process.env.EXPO_PUBLIC_DOMAIN}/api/privacy`)}>
+                        <Text style={{ fontSize: 11, color: colors.gold, textDecorationLine: "underline" }}>Privacy Policy</Text>
+                      </TouchableOpacity>
+                      <TouchableOpacity onPress={handleRestore}>
+                        <Text style={{ fontSize: 11, color: colors.gold, textDecorationLine: "underline" }}>Restore</Text>
+                      </TouchableOpacity>
+                    </View>
+                  </View>
+                )}
+                {!hasPro && weeklyPackage && (
+                  <Text style={{ fontSize: 12, color: colors.mutedForeground, marginBottom: 8 }}>Or buy just this once:</Text>
+                )}
                 <TouchableOpacity
                   onPress={handlePurchase}
                   disabled={isBuying}
