@@ -16,7 +16,7 @@ async function prodigiCosts(): Promise<{ orders: number; costPence: number; note
   let orders = 0, cost = 0, skip = 0;
   try {
     for (let page = 0; page < 20; page++) {
-      const r = await fetch(`${base}/v4.0/orders?top=100&skip=${skip}`, { headers: { "X-API-Key": key } });
+      const r = await fetch(`${base}/v4.0/orders?top=100&skip=${skip}`, { headers: { "X-API-Key": key }, signal: AbortSignal.timeout(6000) });
       if (!r.ok) return { orders, costPence: cost, note: `Prodigi said ${r.status}` };
       const j: any = await r.json();
       const list: any[] = j.orders ?? [];
@@ -47,10 +47,16 @@ router.get("/owner-report", async (req: Request, res: Response) => {
     const abandoned: string[] = [];
     const byMonth: Record<string, { n: number; p: number }> = {};
     const byProduct: Record<string, { n: number; p: number }> = {};
-    for await (const s of stripe.checkout.sessions.list({ limit: 100, expand: ["data.line_items"] })) {
+    const started = Date.now();
+    const notes: string[] = [];
+    const lineItems = async (id: string): Promise<any[]> => {
+      try { return (await stripe.checkout.sessions.listLineItems(id, { limit: 20 })).data as any[]; } catch { return []; }
+    };
+    for await (const s of stripe.checkout.sessions.list({ limit: 100 })) {
+      if (Date.now() - started > 15000) { notes.push("Stopped early (too many checkouts to read in one go): older orders not counted."); break; }
       if (s.payment_status !== "paid") {
         if (s.created * 1000 > Date.now() - 30 * 86400000) {
-          const items = ((s as any).line_items?.data ?? []).map((li: any) => li.description).join(", ");
+          const items = (await lineItems(s.id)).map((li: any) => li.description).join(", ");
           const when = new Date(s.created * 1000).toLocaleString("en-GB", { timeZone: "Europe/London", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
           const who = s.customer_details?.email || s.customer_email || "";
           abandoned.push(`<tr><td>${when}</td><td>${esc(items || "Item")}${who ? "<br><small>" + esc(who) + "</small>" : ""}</td><td style="text-align:right"><b>${gbp(s.amount_total ?? 0)}</b></td></tr>`);
@@ -63,7 +69,7 @@ router.get("/owner-report", async (req: Request, res: Response) => {
       const m = new Date(s.created * 1000).toISOString().slice(0, 7);
       byMonth[m] = byMonth[m] ?? { n: 0, p: 0 };
       byMonth[m].n++; byMonth[m].p += s.amount_total ?? 0;
-      for (const li of (s as any).line_items?.data ?? []) {
+      for (const li of await lineItems(s.id)) {
         const name = String(li.description ?? "Item");
         byProduct[name] = byProduct[name] ?? { n: 0, p: 0 };
         byProduct[name].n += li.quantity ?? 1; byProduct[name].p += li.amount_total ?? 0;
@@ -72,11 +78,12 @@ router.get("/owner-report", async (req: Request, res: Response) => {
 
     let fees = 0, refunds = 0;
     for await (const t of stripe.balanceTransactions.list({ limit: 100 })) {
+      if (Date.now() - started > 22000) { notes.push("Fees and refunds: stopped early, totals may be low."); break; }
       fees += t.fee ?? 0;
       if (t.type === "refund" || t.type === "payment_refund") refunds += -(t.amount ?? 0);
     }
 
-    const pr = await prodigiCosts();
+    const pr = await Promise.race([prodigiCosts(), new Promise<{ orders: number; costPence: number; note: string }>(r => setTimeout(() => r({ orders: 0, costPence: 0, note: "Prodigi took too long to answer" }), 8000))]);
     const profit = gross - refunds - fees - pr.costPence;
     const aov = orders ? Math.round(gross / orders) : 0;
     const margin = gross ? Math.round((profit / gross) * 100) : 0;
@@ -97,7 +104,7 @@ ${row("Stripe fees", gbp(fees))}
 ${row(`Print costs (${pr.orders} print orders)`, gbp(pr.costPence))}
 ${row("Profit before ads", gbp(profit))}
 ${row("Average margin", margin + "%")}
-</table>${pr.note ? `<p style="color:#a33">Print costs: ${esc(pr.note)}</p>` : ""}
+</table>${notes.map(n => `<p style="color:#a33">${esc(n)}</p>`).join("")}${pr.note ? `<p style="color:#a33">Print costs: ${esc(pr.note)}</p>` : ""}
 <h3>Opened checkout but didn't pay (last 30 days)</h3><table style="width:100%" cellpadding="6">${abandoned.join("") || "<tr><td>None</td></tr>"}</table>
 <h3>By month</h3><table style="width:100%" cellpadding="6">${months || row("No sales yet", "")}</table>
 <h3>By product</h3><table style="width:100%" cellpadding="6">${prods || row("No sales yet", "")}</table>
