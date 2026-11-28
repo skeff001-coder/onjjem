@@ -44,10 +44,19 @@ router.get("/owner-report", async (req: Request, res: Response) => {
     const stripe = await getUncachableStripeClient();
 
     let orders = 0, gross = 0, shipping = 0;
+    const abandoned: string[] = [];
     const byMonth: Record<string, { n: number; p: number }> = {};
     const byProduct: Record<string, { n: number; p: number }> = {};
     for await (const s of stripe.checkout.sessions.list({ limit: 100, expand: ["data.line_items"] })) {
-      if (s.payment_status !== "paid") continue;
+      if (s.payment_status !== "paid") {
+        if (s.created * 1000 > Date.now() - 30 * 86400000) {
+          const items = ((s as any).line_items?.data ?? []).map((li: any) => li.description).join(", ");
+          const when = new Date(s.created * 1000).toLocaleString("en-GB", { timeZone: "Europe/London", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+          const who = s.customer_details?.email || s.customer_email || "";
+          abandoned.push(`<tr><td>${when}</td><td>${esc(items || "Item")}${who ? "<br><small>" + esc(who) + "</small>" : ""}</td><td style="text-align:right"><b>${gbp(s.amount_total ?? 0)}</b></td></tr>`);
+        }
+        continue;
+      }
       orders++;
       gross += s.amount_total ?? 0;
       shipping += s.total_details?.amount_shipping ?? 0;
@@ -89,6 +98,7 @@ ${row(`Print costs (${pr.orders} print orders)`, gbp(pr.costPence))}
 ${row("Profit before ads", gbp(profit))}
 ${row("Average margin", margin + "%")}
 </table>${pr.note ? `<p style="color:#a33">Print costs: ${esc(pr.note)}</p>` : ""}
+<h3>Opened checkout but didn't pay (last 30 days)</h3><table style="width:100%" cellpadding="6">${abandoned.join("") || "<tr><td>None</td></tr>"}</table>
 <h3>By month</h3><table style="width:100%" cellpadding="6">${months || row("No sales yet", "")}</table>
 <h3>By product</h3><table style="width:100%" cellpadding="6">${prods || row("No sales yet", "")}</table>
 <p style="color:#666">Ad spend isn't in Stripe: take it off the profit above using your TikTok and Meta ad accounts.</p></body>`);
