@@ -97,8 +97,8 @@ export default function EffortlessBurnPrivacy() {
             <h2 className="text-xl font-serif text-foreground mb-2">Questions</h2>
             <p>
               Contact us at{" "}
-              <a href="mailto:support@onjjem.com" className="text-foreground underline underline-offset-2 hover:text-primary transition-colors">
-                support@onjjem.com
+              <a href="mailto:hello@onjjem.com" className="text-foreground underline underline-offset-2 hover:text-primary transition-colors">
+                hello@onjjem.com
               </a>.
             </p>
           </section>

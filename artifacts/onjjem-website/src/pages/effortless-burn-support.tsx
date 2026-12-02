@@ -54,8 +54,8 @@ export default function EffortlessBurnSupport() {
               <Mail className="w-5 h-5" />
               <span>
                 Still need help? Email{" "}
-                <a href="mailto:support@onjjem.com" className="text-foreground hover:text-primary transition-colors underline underline-offset-2">
-                  support@onjjem.com
+                <a href="mailto:hello@onjjem.com" className="text-foreground hover:text-primary transition-colors underline underline-offset-2">
+                  hello@onjjem.com
                 </a>
               </span>
             </div>
