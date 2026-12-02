@@ -82,8 +82,8 @@ export default function ProductDetailScreen() {
         body: JSON.stringify({
           sku: selectedVariant.sku,
           photoBase64,
-          successUrl: "https://onjjem.co.uk/?order=success",
-          cancelUrl: "https://onjjem.co.uk/shop",
+          successUrl: "https://onjjem.com/?order=success",
+          cancelUrl: "https://onjjem.com/shop",
         }),
       });
 

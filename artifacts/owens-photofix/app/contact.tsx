@@ -21,7 +21,7 @@ const GOLD_BORDER = "#E8D48B";
 const DARK = "#1C1A14";
 const MUTED = "#7A6E57";
 
-const BUSINESS_EMAIL = "hello@onjjem.co.uk";
+const BUSINESS_EMAIL = "hello@onjjem.com";
 const PRIVACY_URL = "https://skeff001-coder.github.io/PRIVACY-POLICY-FOR-ONJJEM/";
 
 function ContactRow({
