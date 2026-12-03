@@ -543,6 +543,17 @@ router.post("/stripe/calendar-checkout", async (req: Request, res: Response) => 
 // promo codes, so the two can never stack.
 const BUNDLE_COUPONS: Record<number, string> = { 10: "ONJJEM-BUNDLE-10", 12: "ONJJEM-BUNDLE-12" };
 
+// Gift wrap 3-roll deal (UK): 3+ two-metre rolls in one basket, each with its own
+// picture. Set price £39.99 until 12 Dec, then £44.99. Cost is ~£12.30 per roll
+// delivered, so these rolls get no bundle % and no promo codes on top.
+const WRAP_ROLL_SKU = "giftwrap-roll2";
+const WRAP_PROMO_ACTIVE = () => Date.now() < Date.parse("2026-12-13T00:00:00Z");
+const wrapRollUnits = (count: number): number[] => {
+  const set = WRAP_PROMO_ACTIVE() ? 3999 : 4499;
+  const per = Math.floor(set / 3);
+  return Array.from({ length: count }, (_, i) => (i === 0 ? per + (set - per * 3) : per));
+};
+
 router.post("/stripe/cart-checkout", async (req: Request, res: Response) => {
   const body = req.body as {
     items?: { sku?: string; photoBase64?: string; cartoon?: boolean; cartoonFree?: boolean }[];
@@ -581,6 +592,10 @@ router.post("/stripe/cart-checkout", async (req: Request, res: Response) => {
     const lineItems: any[] = [];
     const metadata: Record<string, string> = {};
     let firstToken = "";
+    const rollCount = isUS ? 0 : items.filter((x) => x.sku === WRAP_ROLL_SKU).length;
+    const rollDeal = rollCount >= 3;
+    const rollUnits = rollDeal ? wrapRollUnits(rollCount) : [];
+    let rollIdx = 0;
     for (let i = 0; i < items.length; i++) {
       const it = items[i];
       const entry = isUS
@@ -590,11 +605,15 @@ router.post("/stripe/cart-checkout", async (req: Request, res: Response) => {
       await storePhoto(token, it.photoBase64!);
       if (i === 0) firstToken = token;
       else metadata[`item_${i}`] = `${it.sku}|${token}`;
+      const dealRoll = rollDeal && it.sku === WRAP_ROLL_SKU;
       lineItems.push({
         price_data: {
           currency: isUS ? "usd" : "gbp",
-          unit_amount: entry.pricePence,
-          product_data: { name: entry.name, metadata: { sku: it.sku! } },
+          unit_amount: dealRoll ? rollUnits[rollIdx++] : entry.pricePence,
+          product_data: {
+            name: dealRoll ? `${entry.name} (3-roll deal)` : entry.name,
+            metadata: dealRoll ? { sku: it.sku!, rolldeal: "1" } : { sku: it.sku! },
+          },
         },
         quantity: 1,
       });
@@ -622,7 +641,7 @@ router.post("/stripe/cart-checkout", async (req: Request, res: Response) => {
     const countable = items.filter((it) => it.sku !== "mug-addon").length;
     const percent = countable >= 3 ? 12 : countable === 2 ? 10 : 0;
     let discounts: { coupon: string }[] | undefined;
-    const hasExcluded = items.some((it) => NO_BUNDLE_DISCOUNT(it.sku || ""));
+    const hasExcluded = rollDeal || items.some((it) => NO_BUNDLE_DISCOUNT(it.sku || ""));
     // Black Friday (UK, to 30 Nov): one 12" cushion half price when the basket has a blanket or wall art of £30+.
     if (!isUS && BF_ACTIVE()) {
       const anchor = items.some((it) => HALF_CUSHION_ANCHOR(it.sku || "") && ((SHOP_SKU_PRICES as Record<string, { pricePence: number }>)[it.sku || ""]?.pricePence ?? 0) >= 3000);
@@ -639,7 +658,7 @@ router.post("/stripe/cart-checkout", async (req: Request, res: Response) => {
       // Prices are lowered directly (not a coupon), so gift card / promo codes still work at checkout.
       for (const li of lineItems as any[]) {
         const sku = li?.price_data?.product_data?.metadata?.sku as string | undefined;
-        if (!sku || sku === "cartoon_addon" || li.price_data.product_data.metadata?.halfprice) continue;
+        if (!sku || sku === "cartoon_addon" || li.price_data.product_data.metadata?.halfprice || li.price_data.product_data.metadata?.rolldeal) continue;
         const pct = BF_ELIGIBLE(sku) ? 15 : NO_BUNDLE_DISCOUNT(sku) ? 0 : percent;
         if (!pct) continue;
         li.price_data.unit_amount = Math.round((li.price_data.unit_amount as number) * (100 - pct) / 100);
@@ -649,7 +668,7 @@ router.post("/stripe/cart-checkout", async (req: Request, res: Response) => {
       // Take the bundle % off the eligible gifts only (one-off amount coupon).
       const eligible = lineItems.reduce((sum: number, li: any, idx: number) => {
         const sku = li?.price_data?.product_data?.metadata?.sku as string | undefined;
-        return sku && !NO_BUNDLE_DISCOUNT(sku) ? sum + (li.price_data.unit_amount as number) * (li.quantity || 1) : sum;
+        return sku && !NO_BUNDLE_DISCOUNT(sku) && !li?.price_data?.product_data?.metadata?.rolldeal ? sum + (li.price_data.unit_amount as number) * (li.quantity || 1) : sum;
       }, 0);
       const amountOff = Math.round((eligible * percent) / 100);
       if (amountOff > 0) {
@@ -682,7 +701,8 @@ router.post("/stripe/cart-checkout", async (req: Request, res: Response) => {
       payment_method_types: ["card"],
       line_items: lineItems,
       mode: "payment",
-      ...(discounts ? { discounts } : { allow_promotion_codes: true }),
+      // No promo codes on the 3-roll deal: it is already priced close to cost.
+      ...(discounts ? { discounts } : rollDeal ? {} : { allow_promotion_codes: true }),
       ...cartRecovery(body.remindMe),
       shipping_address_collection: { allowed_countries: isUS ? ["US"] : ["GB"] },
       shipping_options: isUS ? usShippingOptions() : ukShippingOptions(items.map((it) => it.sku || "")), // Free UK, plus Express where available
