@@ -618,11 +618,26 @@ router.post("/stripe/cart-checkout", async (req: Request, res: Response) => {
     metadata.cart_count = String(items.length);
     if (isUS) metadata.region = "us";
 
+    // 3 rolls of face wrapping paper (each with its own picture) = £39.99 (UK). Every full set of 3 is
+    // priced at £13.33 a roll, and those rolls are left out of the bundle % so the two never stack.
+    let rollDeal = false;
+    if (!isUS) {
+      const rollLines = (lineItems as any[]).filter((li) => li?.price_data?.product_data?.metadata?.sku === "giftwrap-roll2");
+      for (let i = 0; i + 2 < rollLines.length; i += 3) {
+        rollLines.slice(i, i + 3).forEach((li) => {
+          li.price_data.unit_amount = 1333;
+          li.price_data.product_data.name = `${li.price_data.product_data.name} (3 rolls for £39.99)`;
+          li.price_data.product_data.metadata.rolldeal = "1";
+        });
+        rollDeal = true;
+      }
+    }
+
     // Automatic bundle discount
     const countable = items.filter((it) => it.sku !== "mug-addon").length;
     const percent = countable >= 3 ? 12 : countable === 2 ? 10 : 0;
     let discounts: { coupon: string }[] | undefined;
-    const hasExcluded = items.some((it) => NO_BUNDLE_DISCOUNT(it.sku || ""));
+    const hasExcluded = rollDeal || items.some((it) => NO_BUNDLE_DISCOUNT(it.sku || ""));
     // Black Friday (UK, to 30 Nov): one 12" cushion half price when the basket has a blanket or wall art of £30+.
     if (!isUS && BF_ACTIVE()) {
       const anchor = items.some((it) => HALF_CUSHION_ANCHOR(it.sku || "") && ((SHOP_SKU_PRICES as Record<string, { pricePence: number }>)[it.sku || ""]?.pricePence ?? 0) >= 3000);
@@ -649,7 +664,7 @@ router.post("/stripe/cart-checkout", async (req: Request, res: Response) => {
       // Take the bundle % off the eligible gifts only (one-off amount coupon).
       const eligible = lineItems.reduce((sum: number, li: any, idx: number) => {
         const sku = li?.price_data?.product_data?.metadata?.sku as string | undefined;
-        return sku && !NO_BUNDLE_DISCOUNT(sku) ? sum + (li.price_data.unit_amount as number) * (li.quantity || 1) : sum;
+        return sku && !NO_BUNDLE_DISCOUNT(sku) && !li?.price_data?.product_data?.metadata?.rolldeal ? sum + (li.price_data.unit_amount as number) * (li.quantity || 1) : sum;
       }, 0);
       const amountOff = Math.round((eligible * percent) / 100);
       if (amountOff > 0) {
