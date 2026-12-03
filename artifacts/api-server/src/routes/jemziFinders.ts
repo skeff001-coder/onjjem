@@ -2,7 +2,7 @@
 // Free entry, UK only, no purchase necessary: anyone can enter by finding Jemzi
 // in the picture on onjjem.com/find-jemzi (Santa sack owners can also tick the
 // presents he hid on). A grown-up (18+) enters on the child's behalf.
-// Prize: a £50 Jemz Platinum gift card. Closes Mon 8 Dec 2026 8pm UK, drawn Tue 9 Dec,
+// Prize: a free personalised Christmas card or poster. Closes Mon 8 Dec 2026 8pm UK, drawn Tue 9 Dec,
 // so the winner can still order by 12 Dec for Christmas delivery.
 import { Router } from "express";
 import type { Request, Response } from "express";
@@ -53,7 +53,7 @@ router.post("/jemzi-entry", async (req: Request, res: Response) => {
     const who = child ? esc(child) : "your Jemzi finder";
     sendRawEmail(email, "🦔 You're in Jemzi's draw! Good luck", `<div style="font-family:Arial,Helvetica,sans-serif;max-width:560px;margin:auto;color:#222;line-height:1.6">
       <h2>Well done, ${who}! 🎉</h2>
-      <p>You found Jemzi, so you're in the <b>Find Jemzi draw</b> to win a <b>£50 Jemz Platinum gift card</b>. The winner is picked at random on <b>Tue 9 December 2026</b>, in time to order gifts for Christmas and we'll email them that day.</p>
+      <p>You found Jemzi, so you're in the <b>Find Jemzi draw</b> to win a <b>free personalised Christmas card or poster</b>. The winner is picked at random on <b>Tue 9 December 2026</b>, in plenty of time for Christmas, and we'll email them that day.</p>
       <p><a href="https://onjjem.com" style="display:inline-block;background:#c0392b;color:#fff;font-weight:800;padding:12px 22px;border-radius:30px;text-decoration:none">Visit ONJJEM</a></p></div>`)
       .catch((err) => logger.warn({ err }, "jemzi confirmation failed"));
     const admin = process.env.EMAIL_ADMIN;
