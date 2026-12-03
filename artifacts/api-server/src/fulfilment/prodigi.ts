@@ -411,6 +411,10 @@ export const PRODIGI_PRODUCTS: Record<string, ProdigiProduct> = {
   "XSWEAT-AD-2XL-NAVY": { sku: "GLOBAL-SWEAT-AWD-JH030", sizing: "fitPrintArea", attributes: { color: "oxford navy", size: "2xl" }, shipping: "Budget" },
   "XSWEAT-AD-2XL-BLACK": { sku: "GLOBAL-SWEAT-AWD-JH030", sizing: "fitPrintArea", attributes: { color: "black", size: "2xl" }, shipping: "Budget" },
   "XSWEAT-AD-2XL-WHITE": { sku: "GLOBAL-SWEAT-AWD-JH030", sizing: "fitPrintArea", attributes: { color: "arctic white", size: "2xl" }, shipping: "Budget" },
+  "XSWEAT-AD-S-BROWN": { sku: "GLOBAL-SWEAT-AWD-JH030", sizing: "fitPrintArea", attributes: { color: "hot chocolate", size: "s" }, shipping: "Budget" },
+  "XSWEAT-AD-M-BROWN": { sku: "GLOBAL-SWEAT-AWD-JH030", sizing: "fitPrintArea", attributes: { color: "hot chocolate", size: "m" }, shipping: "Budget" },
+  "XSWEAT-AD-L-BROWN": { sku: "GLOBAL-SWEAT-AWD-JH030", sizing: "fitPrintArea", attributes: { color: "hot chocolate", size: "l" }, shipping: "Budget" },
+  "XSWEAT-AD-XL-BROWN": { sku: "GLOBAL-SWEAT-AWD-JH030", sizing: "fitPrintArea", attributes: { color: "hot chocolate", size: "xl" }, shipping: "Budget" },
   // ── Kids' Christmas sweatshirts (AWDis JH030B, Prodigi SWEAT-AWD-JH030B) ──
   "XSWEAT-KD-3Y-RED": { sku: "SWEAT-AWD-JH030B", sizing: "fitPrintArea", attributes: { color: "fire red", size: "3-4 years" }, shipping: "Budget" },
   "XSWEAT-KD-3Y-GREEN": { sku: "SWEAT-AWD-JH030B", sizing: "fitPrintArea", attributes: { color: "kelly green", size: "3-4 years" }, shipping: "Budget" },
