@@ -12,7 +12,7 @@ workflows:
 
     environment:
       node: v20
-      xcode: latest
+      xcode: 26.1
       ios_signing:
         distribution_type: app_store
         bundle_identifier: com.onjjem.photorestoration
