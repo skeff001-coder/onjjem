@@ -1,100 +1,46 @@
-# ONJJEM Photo Restoration — App Store Listing
+# ONJJEM: App Store listing (paste each part into App Store Connect)
 
-## App Name (30 chars max)
-ONJJEM Photo Restoration
+## Name (30 max)
+ONJJEM: Personalised Gifts
 
-## Subtitle (30 chars max)
-Restore & Enhance Old Photos
+## Subtitle (30 max)
+Christmas Photo Gifts
 
-## Description (4000 chars max)
+## Promotional text (170 max)
+Order by 12 December for Christmas delivery. Put your family, dog or baby on a Christmas jumper, wrapping paper, cushions and more. Free UK delivery.
 
-Bring your precious memories back to life with ONJJEM Photo Restoration — the luxury AI photo restoration app trusted by families across the UK.
+## Keywords (100 max)
+personalised gifts,photo gifts,christmas jumper,photo mug,cartoon,custom,wrapping paper,cushion
 
-Whether it's a faded wedding photo from the 1950s, a blurry holiday snapshot, or a cherished black-and-white portrait, ONJJEM's Cinema-Grade AI technology breathes new life into every image with studio-quality results.
+## What's New in this version
+A fresh new look for Christmas. See our Christmas jumpers, wrapping paper and cushions on the home screen, swipe through customer reviews, and see how many days are left to order for Christmas. Free UK delivery on every order.
 
-**6 POWERFUL ENHANCEMENTS — STACK UP TO 3**
+## Description
+Your photo, on a gift they will love. ONJJEM is a UK family business that makes personalised gifts with your photos.
 
-✦ Sharpen — Fix blurry or soft photos. Recover crisp, fine detail that looked lost forever.
+CHRISTMAS JUMPERS
+Put your family, your dog or your baby on a Christmas jumper. Any photo, any design, made to order.
 
-✦ Brighten — Lift dark, underexposed photos into vivid, properly lit images.
+WRAPPING PAPER WITH YOUR FACES ON
+Wrap presents in the faces of the people you love. Choose one sheet, three sheets or a 2 metre roll.
 
-✦ Denoise — Remove grain and noise from old scans and low-light photos.
+MORE PERSONAL GIFTS
+Cushions, magic reveal mugs, wall art, cards, baubles, jigsaws and more. Every gift is made to order with your photo.
 
-✦ Restore — Repair faded, damaged, or aged photos. Revive lost tones and correct colour casts.
+CARTOON-IFY
+Turn any photo into a vibrant animated illustration. Free to try this Christmas.
 
-✦ Vivid — Intensify colours to make photos pop with warmth and depth.
+WHY ONJJEM
+- See your design before you pay
+- Free tracked UK delivery
+- Secure checkout
+- A UK family business
 
-✦ Colorize — Add vivid, natural colour to old black-and-white photos with AI.
+Order by 12 December for Christmas delivery.
 
-**HOW IT WORKS**
-
-1. Upload any photo from your library
-2. Choose up to 3 enhancements
-3. Preview your free sample
-4. Unlock the full studio-quality result
-5. Share directly to WhatsApp, or save to your Photos
-
-**PRICING**
-
-• Free sample — try before you buy, no account needed
-• £1.49 per photo — pay once, no subscription required
-• £12.99/month — full access for 30 days, cancel anytime
-
-All plans deliver the same full studio quality. Payments are processed securely by Apple.
-
-**YOUR PRIVACY**
-
-Your photos are processed on our secure UK servers and immediately discarded — never stored, never shared. No account or sign-up required.
-
-**ABOUT ONJJEM**
-
-ONJJEM is a British luxury photo restoration studio. Every enhancement is guided by our expert team to ensure colour, detail, and emotion are restored with the care your memories deserve.
-
-10-Year Quality Guarantee · Expert Photo Restoration
-
----
-
-## Keywords (100 chars max, comma-separated)
-photo restoration,old photo repair,sharpen photo,enhance photo,denoise photo,restore photo,UK
-
-## Support URL
-https://onjjem.co.uk/contact
-
-## Marketing URL
-https://onjjem.co.uk
-
-## Privacy Policy URL
-https://66b36b09-174f-4a92-9753-24f8cec1d5c6-00-3jfnvsk4ipryp.worf.replit.dev/api/privacy
-
----
-
-## What's New (first release)
-Welcome to ONJJEM Photo Restoration. Restore, enhance, and bring your precious memories back to life with Cinema-Grade AI — now available on iPhone.
-
----
-
-## Age Rating
-4+ (no objectionable content)
-
-## Category
-Primary: Photo & Video
-Secondary: Lifestyle
-
-## Pricing
-Free (with In-App Purchases)
-
-In-App Purchases to declare:
-- One Photo Enhancement — £1.49 (consumable)
-- Monthly Access — £12.99/month (auto-renewable subscription)
-
----
-
-## App Review Notes (for Apple reviewer)
-
-This app uses Apple In-App Purchase for all payments via RevenueCat. The payment buttons display live pricing (£1.49 per photo, £12.99/month) and trigger the native Apple StoreKit purchase sheet. All subscriptions and one-time purchases are processed through Apple with immediate entitlement unlocking.
-
-The app requires photo library access to allow users to select a photo for restoration. Camera access is listed as optional — the app does not require it.
-
-No login or account is required to use the app.
-
-Test the free sample enhancement by tapping "Upload a Photo", selecting any image, choosing an enhancement mode, and tapping "Enhance My Photo". The result appears within 10–30 seconds.
+## Screenshot captions (in this order, using your iPhone screenshots)
+1. Your family on a Christmas jumper
+2. Christmas favourites, swipe to browse
+3. Turn any photo into a cartoon
+4. Real reviews from real customers
+5. Free UK delivery. Order by 12 December
