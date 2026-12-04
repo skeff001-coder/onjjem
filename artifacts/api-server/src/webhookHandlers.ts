@@ -415,7 +415,8 @@ async function handleCheckoutCompleted(sessionId: string): Promise<void> {
 
   // Express delivery: the customer picked our £6.99 Express option at checkout.
   const shippingCost = session["shipping_cost"] as Record<string, unknown> | undefined;
-  const isExpress = (shippingCost?.["amount_total"] as number | undefined) === 699 &&
+  const expressAmt = shippingCost?.["amount_total"] as number | undefined;
+  const isExpress = (expressAmt === 699 || expressAmt === 799) &&
     String((addr?.["country"] as string | undefined) ?? "GB").toUpperCase() === "GB";
   if (isExpress) logger.info({ sessionId }, "Express delivery requested");
 

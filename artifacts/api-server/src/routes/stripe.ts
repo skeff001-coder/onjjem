@@ -141,8 +141,41 @@ router.post("/stripe/verify-process", async (req: Request, res: Response) => {
 export const EXPRESS_PENCE = 699;
 const EXPRESS_OK = new Set(["magic-mug", "baby-reveal-mug", "towel-70", "mousemat"]);
 const FREE_UK_RATE = "shr_1U88e4LkpMwsJmFN2uGD9IvH";
+// ── Late Christmas delivery (UK): free delivery ends 12 Dec; after that these gifts can still be
+// made in time by paying for Prodigi Express. Quotes checked 2026-12-04 (Prodigi GB, ex VAT):
+// card £6.60, mug 11oz £11.05, canvas A4 £11.05, adult sweatshirt £10.75, wrapping roll £6.90.
+// Flat £7.99 covers the extra over our normal free postage. Only listed SKUs with a confirmed Express quote.
+export const LATE_EXPRESS_PENCE = 799;
+const FREE_DELIVERY_ENDS = Date.parse("2026-12-12T23:59:59Z");
+const LATE_EXPRESS_RULES: [RegExp, string][] = [
+  [/^XSWEAT-AD-/, "2026-12-14T23:59:59Z"],
+  [/^mug-11oz$/, "2026-12-16T23:59:59Z"],
+  [/^giftwrap-roll2$/, "2026-12-17T23:59:59Z"],
+  [/^(canvas-stretched-a5|canvas-stretched-a4)$/, "2026-12-18T23:59:59Z"],
+  [/^(card-7x5|card-giant-a4)$/, "2026-12-18T23:59:59Z"],
+];
+function lateExpressOk(skus: string[], now = Date.now()): boolean {
+  if (!skus.length || now <= FREE_DELIVERY_ENDS) return false;
+  let end = Infinity;
+  for (const s of skus) {
+    const rule = LATE_EXPRESS_RULES.find(([re]) => re.test(s));
+    if (!rule) return false;
+    end = Math.min(end, Date.parse(rule[1]));
+  }
+  return now <= end;
+}
 function ukShippingOptions(skus: string[]) {
   const opts: any[] = [{ shipping_rate: FREE_UK_RATE }];
+  if (lateExpressOk(skus)) {
+    opts.push({
+      shipping_rate_data: {
+        type: "fixed_amount",
+        display_name: "Late Christmas delivery: tracked express, in time for Christmas",
+        fixed_amount: { amount: LATE_EXPRESS_PENCE, currency: "gbp" },
+        metadata: { onjjem_express: "true" },
+      },
+    });
+  }
   if (skus.length && skus.every((s) => EXPRESS_OK.has(s))) {
     opts.push({
       shipping_rate_data: {
