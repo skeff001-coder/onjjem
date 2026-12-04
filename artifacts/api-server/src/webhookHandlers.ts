@@ -495,22 +495,23 @@ async function handleCheckoutCompleted(sessionId: string): Promise<void> {
 const NEXT_ORDER_GIFT_OFF = false;
 async function nextOrderGiftCode(sessionId: string, currency: string, sku: string, amountPaid: number): Promise<string | null> {
   try {
-    if (NEXT_ORDER_GIFT_OFF) return null; // switched off 19 Nov 2026: £5 off now with code FREE5 instead
+    if (NEXT_ORDER_GIFT_OFF) return null;
     if (amountPaid <= 0 || /^giftcard/.test(sku)) return null;
-    if (Date.now() >= Date.parse("2026-12-25T00:00:00Z")) return null;
+    // Orders placed up to the 12 December Christmas cut-off earn 10% off their next order.
+    if (Date.now() >= Date.parse("2026-12-13T00:00:00Z")) return null;
     const cur = (currency || "gbp").toLowerCase() === "usd" ? "usd" : "gbp";
-    const code = "GIFT5" + crypto.createHash("sha256").update("gift5:" + sessionId).digest("hex").slice(0, 6).toUpperCase();
+    const code = "NEXT10" + crypto.createHash("sha256").update("next10:" + sessionId).digest("hex").slice(0, 6).toUpperCase();
     const stripe = await getUncachableStripeClient();
     const found = await stripe.promotionCodes.list({ code, limit: 1 });
     if (found.data[0]) return code;
     const expires = Math.floor(Date.parse("2027-01-31T23:59:59Z") / 1000);
-    const coupon = await stripe.coupons.create({ amount_off: 500, currency: cur, duration: "once", max_redemptions: 1, redeem_by: expires, name: cur === "usd" ? "$5 gift card (next order)" : "£5 gift card (next order)" });
+    const coupon = await stripe.coupons.create({ percent_off: 10, duration: "once", max_redemptions: 1, redeem_by: expires, name: "10% off your next order (thank you)" });
     const restrictions = { minimum_amount: 2500, minimum_amount_currency: cur };
     try { await stripe.promotionCodes.create({ coupon: coupon.id, code, max_redemptions: 1, expires_at: expires, restrictions } as any); }
     catch { await stripe.promotionCodes.create({ promotion: { type: "coupon", coupon: coupon.id }, code, max_redemptions: 1, expires_at: expires, restrictions } as any); }
     return code;
   } catch (err) {
-    logger.warn({ err, sessionId }, "next-order gift code not created");
+    logger.warn({ err, sessionId }, "next-order code not created");
     return null;
   }
 }
