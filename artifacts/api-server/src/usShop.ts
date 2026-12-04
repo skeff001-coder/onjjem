@@ -25,6 +25,10 @@ export const US_SKU_PRICES: Record<string, { name: string; priceCents: number }>
   "US-CLOCK-WHITE": { name: "Photo Wall Clock 10\", White Frame", priceCents: 4499 },
   "US-CLOCK-NATURAL": { name: "Photo Wall Clock 10\", Natural Wood Frame", priceCents: 4499 },
 
+  // Greeting cards (Mohawk 324gsm): US cost $4.25 A4 / $2.25 7x5 + $6.95 Budget shipping (plus-one shipping $0). Priced so profit >= ~$2 after Stripe fees; no bundle discount.
+  "US-CARD-A4": { name: "Giant A4 Photo Greeting Card", priceCents: 1499 },
+  "US-CARD-7X5": { name: "Photo Greeting Card 7x5\"", priceCents: 1199 },
+
   // 2027 photo calendar, A4 — cost about $15.50 incl. shipping (Oct 2026)
   "US-CALENDAR-A4": { name: "2027 Photo Calendar (A4, 12 photos)", priceCents: 2799 },
 
@@ -223,7 +227,7 @@ for (const g of US_GARMENTS) {
 
 // Low-margin products: they count towards the bundle deal, but the discount
 // is only taken off the other gifts in the basket.
-export const NO_BUNDLE_DISCOUNT = (sku: string) => sku === "mug-addon" || sku === "cosy-bundle" || sku === "santa-sack-surprise" || sku === "jemzi-surprise-sack" || sku.startsWith("US-GOLF") || sku === "US-PUCK" || sku.startsWith("US-SKATE") || sku === "US-BPONG" || sku.startsWith("US-PADDLE-PRO") || sku.startsWith("US-CANDLE") || sku === "US-TOTE" || sku === "xmas-sack" || sku.startsWith("trick-bag") || sku.startsWith("FTEE-");
+export const NO_BUNDLE_DISCOUNT = (sku: string) => sku === "mug-addon" || sku.startsWith("US-CARD") || sku === "cosy-bundle" || sku === "santa-sack-surprise" || sku === "jemzi-surprise-sack" || sku.startsWith("US-GOLF") || sku === "US-PUCK" || sku.startsWith("US-SKATE") || sku === "US-BPONG" || sku.startsWith("US-PADDLE-PRO") || sku.startsWith("US-CANDLE") || sku === "US-TOTE" || sku === "xmas-sack" || sku.startsWith("trick-bag") || sku.startsWith("FTEE-");
 
 // US gift cards (digital, emailed as a one-time Stripe code that works on the US shop only).
 export const US_GIFT_CARDS: Record<string, number> = {

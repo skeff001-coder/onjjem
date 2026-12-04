@@ -364,6 +364,11 @@ export const PRODIGI_PRODUCTS: Record<string, ProdigiProduct> = {
   "card-giant-a4": { sku: "GLOBAL-GRE-MOH-A4-BLA", sizing: "fillPrintArea", shipping: "Budget",
     cardLayout: { width: 10039, height: 3566, front: { left: 2510, top: 0, width: 2510, height: 3566 } } },
 
+  "US-CARD-7X5": { sku: "GLOBAL-GRE-MOH-7X5-BLA", sizing: "fillPrintArea", shipping: "Budget",
+    cardLayout: { width: 6118, height: 2161, front: { left: 1530, top: 0, width: 1529, height: 2161 } } },
+  "US-CARD-A4": { sku: "GLOBAL-GRE-MOH-A4-BLA", sizing: "fillPrintArea", shipping: "Budget",
+    cardLayout: { width: 10039, height: 3566, front: { left: 2510, top: 0, width: 2510, height: 3566 } } },
+
   // ── Playing Cards ───────────────────────────────────────────────────────────
   "playing-cards": { sku: "PLAY-CARD", sizing: "fillPrintArea", shipping: "Budget" },
 
