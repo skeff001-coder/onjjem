@@ -685,7 +685,7 @@ router.post("/stripe/cart-checkout", async (req: Request, res: Response) => {
 
     // Automatic bundle discount
     const countable = items.filter((it) => it.sku !== "mug-addon").length;
-    const percent = countable >= 3 ? 12 : countable === 2 ? 10 : 0;
+    const percent = 0; // multi-buy discount switched off (was 10% for 2, 12% for 3+)
     let discounts: { coupon: string }[] | undefined;
     const hasExcluded = rollDeal || items.some((it) => NO_BUNDLE_DISCOUNT(it.sku || ""));
     // Black Friday (UK, to 30 Nov): one 12" cushion half price when the basket has a blanket or wall art of £30+.
