@@ -25,6 +25,7 @@ Platform,
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Ionicons } from "@expo/vector-icons";
+import { LinearGradient } from "expo-linear-gradient";
 
 import { router } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
@@ -60,258 +61,186 @@ function seasonBanner() {
   return { title: "GIFT IDEAS", icon: "gift-outline", text: "Personalised photo gifts for every occasion" };
 }
 
+const CARD_W = Math.min(190, SCREEN_W * 0.5);
+const REVIEW_W = Math.min(290, SCREEN_W - 70);
+
+const FAVOURITES = IS_US
+  ? [
+      { name: "Christmas Jumpers", sub: "Your photo on a sweatshirt", img: "christmas-sweatshirt-hero-photo.jpg", path: "shop-christmas" },
+      { name: "Gift Wrap", sub: "Wrap it in their face", img: "giftwrap-hero.jpg", path: "shop-christmas" },
+      { name: "Cushions", sub: "Cosy and personal", img: "cushion-mockup.jpg", path: "shop-home" },
+      { name: "Christmas Cards", sub: "Your family on the card", img: "christmas-card-hero.jpg", path: "shop-christmas" },
+    ]
+  : [
+      { name: "Christmas Jumpers", sub: "Family, dog or baby · £29.99", img: "christmas-sweatshirt-hero-photo.jpg", path: "christmas-sweatshirt" },
+      { name: "Gift Wrap", sub: "Wrap it in their face", img: "giftwrap-hero.jpg", path: "giftwrap" },
+      { name: "Cushions", sub: "Cosy and personal", img: "cushion-mockup.jpg", path: "cushions" },
+      { name: "Christmas Cards", sub: "Your family on the card", img: "christmas-card-hero.jpg", path: "cards" },
+      { name: "Photo Baubles", sub: "Your dog on the tree", img: "bauble-hero.jpg", path: "bauble" },
+      { name: "Photo Jigsaw", sub: "Find Jemzi in your photo", img: "jigsaw-hero.jpg", path: "jemzsaw" },
+    ];
+
+// Days left to order for Christmas (UK cut-off 12 December). Null outside the window.
+function daysLeftToOrder(): number | null {
+  if (IS_US) return null;
+  const now = new Date();
+  const end = new Date(now.getFullYear(), 11, 12, 23, 59, 59);
+  const d = Math.ceil((end.getTime() - now.getTime()) / 86400000);
+  return d >= 1 && d <= 30 && now.getMonth() === 11 ? d : null;
+}
+
 export default function HomeScreen() {
-
-const insets = useSafeAreaInsets();
-
-const openShop = () => WebBrowser.openBrowserAsync(SITE);
-const openUrl = (u: string) => WebBrowser.openBrowserAsync(u);
-const banner = seasonBanner();
-const openMugShop = () => WebBrowser.openBrowserAsync(MUG_URL);
-
-return (
-
-<View style={s.root}>
-
-<ScrollView
-
-contentContainerStyle={[s.scroll, { paddingTop: insets.top + 20, paddingBottom: insets.bottom + 40 }]}
-
-showsVerticalScrollIndicator={false}
-
->
-
-<TouchableOpacity style={s.offerBar} onPress={() => openUrl(DEALS_URL)} activeOpacity={0.85}>
-<Text style={s.offerBarText}><Text style={s.offerBarStrong}>{banner.title}</Text> · {banner.text}</Text>
-</TouchableOpacity>
-
-<BrandHeader />
-
-<View style={{ height: 18 }} />
-
-<TouchableOpacity
-  style={s.primaryCta}
-  onPress={openShop}
-  activeOpacity={0.88}
->
-  <Text style={s.primaryCtaText}>Browse Gifts →</Text>
-</TouchableOpacity>
-
-<View style={s.badgeRow}>
-
-<View style={s.badgeItem}>
-  <Ionicons name="shield-checkmark-outline" size={16} color="#C9960C" />
-  <Text style={s.badgeText}>UK Family Business</Text>
-</View>
-
-<View style={s.badgeDivider} />
-
-<View style={s.badgeItem}>
-  <Ionicons name="rocket-outline" size={16} color="#C9960C" />
-  <Text style={s.badgeText}>Fast Delivery</Text>
-</View>
-
-<View style={s.badgeDivider} />
-
-<View style={s.badgeItem}>
-  <Ionicons name="lock-closed-outline" size={16} color="#C9960C" />
-  <Text style={s.badgeText}>Secure Checkout</Text>
-</View>
-
-</View>
-
-<TouchableOpacity
-
-style={s.cartoonCard}
-
-onPress={() => router.push("/cartoon")}
-
-activeOpacity={0.88}
-
->
-
-<View style={s.cartoonIconWrap}>
-
-<Ionicons name="color-wand-outline" size={28} color="#0A0804" />
-
-</View>
-
-<View style={{ flex: 1 }}>
-
-<Text style={s.cartoonTitle}>Try Cartoon-ify ✨</Text>
-
-<Text style={s.cartoonSub}>Turn any photo into a vibrant animated illustration</Text>
-
-</View>
-
-<Ionicons name="chevron-forward" size={20} color="#0A0804" style={{ opacity: 0.6 }} />
-
-</TouchableOpacity>
-
-<Text style={s.sectionTitle}>Browse Our Gifts</Text>
-
-<View style={s.grid}>
-
-{TILES.map((t, i) => (
-
-<TouchableOpacity key={i} style={s.card} onPress={() => openUrl(t.url)} activeOpacity={0.8}>
-
-<Ionicons name={t.icon as any} size={28} color="#C9960C" />
-
-<Text style={s.cardName}>{t.name}</Text>
-
-</TouchableOpacity>
-
-))}
-
-</View>
-
-{!IS_US && (
-<View style={s.mugFeature}>
-
-<Text style={s.mugLabel}>{IS_US ? "A GIFT THEY'LL USE EVERY DAY" : "OUR BESTSELLER"}</Text>
-
-<Text style={s.mugTitle}>{IS_US ? "The Photo Mug" : "The Magic Reveal Mug"}</Text>
-
-<View style={s.mugImageRow}>
-
-<Image source={{ uri: "https://onjjem.com/products/magic-mug.jpg" }} style={s.mugImageHalf} resizeMode="contain" />
-
-<Image source={{ uri: "https://onjjem.com/products/Magicbaby.jpg" }} style={s.mugImageHalf} resizeMode="contain" />
-
-</View>
-
-<Text style={s.mugDesc}>
-
-Add hot water. Watch the magic. ✨
-
-</Text>
-
-<Text style={s.mugDescSub}>
-
-Prank the family. Surprise your partner. The perfect gift for birthdays, anniversaries, Christmas, or their favourite footballer obsession.
-
-</Text>
-
-<Text style={s.mugDescSub}>
-
-The mug starts black. Pour in a hot drink and your photo slowly appears.
-
-</Text>
-
-<TouchableOpacity style={s.mugBtn} onPress={openMugShop} activeOpacity={0.85}>
-
-<Text style={s.mugBtnText}>{IS_US ? "Order a Photo Mug" : "Order the Magic Reveal Mug"}</Text>
-
-<Ionicons name="chevron-forward" size={14} color="#0A0804" />
-
-</TouchableOpacity>
-
-</View>
-)}
-
-<View style={s.divider}><Text style={s.dividerText}>What Our Customers Say</Text></View>
-
-<Text style={s.reviewSub}>Real reviews from our customers</Text>
-
-{SHOWN_REVIEWS.map((r, i) => (
-
-<View key={i} style={s.reviewCard}>
-
-<View style={s.reviewStarsRow}>
-
-{[1,2,3,4,5].map(n => (
-
-<Ionicons key={n} name="star" size={12} color="#C9960C" />
-
-))}
-
-<Text style={s.reviewProduct}>{r.product}</Text>
-
-</View>
-
-<Text style={s.reviewText}>{r.text}</Text>
-
-<Text style={s.reviewName}>{r.name}</Text>
-
-</View>
-
-))}
-
-<View style={s.deliveryBox}>
-
-<Ionicons name="rocket-outline" size={26} color="#C9960C" />
-
-<View style={{ flex: 1 }}>
-
-<Text style={s.deliveryTitle}>{IS_US ? "Tracked US Delivery" : "Free UK Delivery"}</Text>
-
-<Text style={s.deliverySub}>
-
-{IS_US ? "Tracked delivery across the USA. Every gift is made to order with your photo." : "Free tracked delivery to your door. Every gift is made to order with your photo."}
-
-</Text>
-
-</View>
-
-</View>
-
-<TouchableOpacity style={s.ctaGold} onPress={openShop} activeOpacity={0.85}>
-
-<Ionicons name="camera-outline" size={20} color="#0A0804" />
-
-<Text style={s.ctaGoldText}>Upload Your Photo and Create</Text>
-
-<Ionicons name="chevron-forward" size={16} color="#0A0804" />
-
-</TouchableOpacity>
-
-<View style={s.badges}>
-
-{(IS_US ? ["UK Family Business", "Secure Payment", "Ships Across the USA", "5 Star Reviews"] : ["UK Family Business", "Secure Payment", "Free UK Delivery", "5 Star Reviews"]).map((b, i) => (
-
-<View key={i} style={s.badge}>
-
-<Text style={s.badgeText}>{b}</Text>
-
-</View>
-
-))}
-
-</View>
-
-<View style={s.footerBrandWrap}>
-
-<Text style={s.footerBrand}>ONJJEM</Text>
-
-<Text style={s.footerSub}>Personalised Photo Gifts · A UK family business</Text>
-
-</View>
-
-<TouchableOpacity style={s.footerLink} onPress={() => Linking.openURL(DELIVERY_URL)}>
-
-<Text style={s.footerLinkText}>Delivery Info</Text>
-
-</TouchableOpacity>
-
-<TouchableOpacity style={s.footerLink} onPress={() => Linking.openURL("https://onjjem.com/terms.html")}>
-
-<Text style={s.footerLinkText}>Terms and Conditions</Text>
-
-</TouchableOpacity>
-
-<TouchableOpacity style={s.footerLink} onPress={() => Linking.openURL("https://skeff001-coder.github.io/PRIVACY-POLICY-FOR-ONJJEM/")}>
-
-<Text style={s.footerLinkText}>Privacy Policy</Text>
-
-</TouchableOpacity>
-
-</ScrollView>
-
-</View>
-
-);
-
+  const insets = useSafeAreaInsets();
+  const openShop = () => WebBrowser.openBrowserAsync(SITE);
+  const openUrl = (u: string) => WebBrowser.openBrowserAsync(u);
+  const banner = seasonBanner();
+  const left = daysLeftToOrder();
+  const base = IS_US ? "https://onjjem.com/us/" : "https://onjjem.com/";
+  const jumperUrl = IS_US ? "https://onjjem.com/us/shop-christmas" : "https://onjjem.com/christmas-sweatshirt";
+
+  return (
+    <View style={s.root}>
+      <ScrollView
+        contentContainerStyle={[s.scroll, { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 40 }]}
+        showsVerticalScrollIndicator={false}
+      >
+        <TouchableOpacity style={s.offerBar} onPress={() => openUrl(DEALS_URL)} activeOpacity={0.85}>
+          <Text style={s.offerBarText}>
+            <Text style={s.offerBarStrong}>{banner.title}</Text> · {banner.text}
+            {left !== null ? `  ·  ${left} ${left === 1 ? "day" : "days"} left` : ""}
+          </Text>
+        </TouchableOpacity>
+
+        <BrandHeader />
+
+        {/* Big Christmas hero */}
+        <TouchableOpacity style={s.hero} onPress={() => openUrl(jumperUrl)} activeOpacity={0.92}>
+          <Image source={{ uri: SITE + "christmas-sweatshirt-hero-photo.jpg" }} style={s.heroImg} resizeMode="cover" />
+          <LinearGradient colors={["rgba(0,0,0,0)", "rgba(10,8,4,0.92)"]} style={s.heroFade} />
+          <View style={s.heroText}>
+            <Text style={s.heroKicker}>CHRISTMAS JUMPERS</Text>
+            <Text style={s.heroTitle}>Your family on a sweatshirt</Text>
+            <Text style={s.heroSub}>Any photo, any design · made to order{IS_US ? "" : " · £29.99 delivered"}</Text>
+            <View style={s.heroBtn}>
+              <Text style={s.heroBtnText}>Create yours</Text>
+              <Ionicons name="arrow-forward" size={16} color="#0A0804" />
+            </View>
+          </View>
+        </TouchableOpacity>
+
+        <View style={s.badgeRow}>
+          <View style={s.badgeItem}>
+            <Ionicons name="shield-checkmark-outline" size={16} color="#C9960C" />
+            <Text style={s.badgeText}>UK Family Business</Text>
+          </View>
+          <View style={s.badgeDivider} />
+          <View style={s.badgeItem}>
+            <Ionicons name="rocket-outline" size={16} color="#C9960C" />
+            <Text style={s.badgeText}>Tracked Delivery</Text>
+          </View>
+          <View style={s.badgeDivider} />
+          <View style={s.badgeItem}>
+            <Ionicons name="lock-closed-outline" size={16} color="#C9960C" />
+            <Text style={s.badgeText}>Secure Checkout</Text>
+          </View>
+        </View>
+
+        {/* Swipeable picture row */}
+        <Text style={s.sectionTitle}>Christmas favourites</Text>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.rail} snapToInterval={CARD_W + 12} decelerationRate="fast">
+          {FAVOURITES.map((f, i) => (
+            <TouchableOpacity key={i} style={s.railCard} onPress={() => openUrl(base + f.path)} activeOpacity={0.88}>
+              <Image source={{ uri: SITE + f.img }} style={s.railImg} resizeMode="cover" />
+              <View style={s.railBody}>
+                <Text style={s.railName} numberOfLines={1}>{f.name}</Text>
+                <Text style={s.railSub} numberOfLines={1}>{f.sub}</Text>
+              </View>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
+
+        <TouchableOpacity style={s.cartoonCard} onPress={() => router.push("/cartoon")} activeOpacity={0.88}>
+          <View style={s.cartoonIconWrap}>
+            <Ionicons name="color-wand-outline" size={28} color="#0A0804" />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Text style={s.cartoonTitle}>Try Cartoon-ify ✨</Text>
+            <Text style={s.cartoonSub}>Turn any photo into a vibrant animated illustration</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={20} color="#0A0804" style={{ opacity: 0.6 }} />
+        </TouchableOpacity>
+
+        <Text style={s.sectionTitle}>Browse all gifts</Text>
+        <View style={s.grid}>
+          {TILES.map((t, i) => (
+            <TouchableOpacity key={i} style={s.card} onPress={() => openUrl(t.url)} activeOpacity={0.8}>
+              <Ionicons name={t.icon as any} size={26} color="#C9960C" />
+              <Text style={s.cardName}>{t.name}</Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+
+        {!IS_US && (
+          <TouchableOpacity style={s.mugFeature} onPress={() => openUrl(MUG_URL)} activeOpacity={0.9}>
+            <Image source={{ uri: "https://onjjem.com/magic-mug-hero.jpg" }} style={s.mugImg} resizeMode="cover" />
+            <View style={s.mugBody}>
+              <Text style={s.mugLabel}>OUR BESTSELLER</Text>
+              <Text style={s.mugTitle}>The Magic Reveal Mug</Text>
+              <Text style={s.mugDesc}>Starts black. Add hot water and your photo appears ✨</Text>
+              <View style={s.mugBtn}>
+                <Text style={s.mugBtnText}>Order the Magic Reveal Mug</Text>
+                <Ionicons name="chevron-forward" size={14} color="#0A0804" />
+              </View>
+            </View>
+          </TouchableOpacity>
+        )}
+
+        <Text style={s.sectionTitle}>What our customers say</Text>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.rail} snapToInterval={REVIEW_W + 12} decelerationRate="fast">
+          {SHOWN_REVIEWS.map((r, i) => (
+            <View key={i} style={s.reviewCard}>
+              <View style={s.reviewStarsRow}>
+                {[1, 2, 3, 4, 5].map(n => (
+                  <Ionicons key={n} name="star" size={13} color="#C9960C" />
+                ))}
+              </View>
+              <Text style={s.reviewText} numberOfLines={6}>{r.text}</Text>
+              <Text style={s.reviewName}>{r.name} <Text style={s.reviewProduct}>· {r.product}</Text></Text>
+            </View>
+          ))}
+        </ScrollView>
+
+        <View style={s.deliveryBox}>
+          <Ionicons name="rocket-outline" size={26} color="#A8D878" />
+          <View style={{ flex: 1 }}>
+            <Text style={s.deliveryTitle}>{IS_US ? "Tracked US Delivery" : "Free UK Delivery"}</Text>
+            <Text style={s.deliverySub}>
+              {IS_US ? "Tracked delivery across the USA. Every gift is made to order with your photo." : "Free tracked delivery to your door. Every gift is made to order with your photo."}
+            </Text>
+          </View>
+        </View>
+
+        <TouchableOpacity style={s.ctaGold} onPress={openShop} activeOpacity={0.85}>
+          <Ionicons name="camera-outline" size={20} color="#0A0804" />
+          <Text style={s.ctaGoldText}>Upload Your Photo and Create</Text>
+          <Ionicons name="chevron-forward" size={16} color="#0A0804" />
+        </TouchableOpacity>
+
+        <View style={s.footerBrandWrap}>
+          <Text style={s.footerBrand}>ONJJEM</Text>
+          <Text style={s.footerSub}>Personalised Photo Gifts · A UK family business</Text>
+        </View>
+
+        <View style={s.footerLinks}>
+          <TouchableOpacity onPress={() => Linking.openURL(DELIVERY_URL)}><Text style={s.footerLinkText}>Delivery</Text></TouchableOpacity>
+          <Text style={s.footerDot}>·</Text>
+          <TouchableOpacity onPress={() => Linking.openURL("https://onjjem.com/terms.html")}><Text style={s.footerLinkText}>Terms</Text></TouchableOpacity>
+          <Text style={s.footerDot}>·</Text>
+          <TouchableOpacity onPress={() => Linking.openURL("https://skeff001-coder.github.io/PRIVACY-POLICY-FOR-ONJJEM/")}><Text style={s.footerLinkText}>Privacy</Text></TouchableOpacity>
+        </View>
+      </ScrollView>
+    </View>
+  );
 }
 
 const GOLD = "#C9960C";
@@ -321,201 +250,72 @@ const GOLD_LIGHT = "#F5D060";
 const DARK = "#1f1f1f";
 
 const s = StyleSheet.create({
-
-root: { flex: 1, backgroundColor: DARK },
-
-scroll: { paddingHorizontal: 18, gap: 14 },
-
-hero: { alignItems: "center", gap: 6, paddingVertical: 10 },
-
-goldLine: { width: 50, height: 1.5, backgroundColor: GOLD, opacity: 0.5 },
-
-brandWrap: { width: "100%", height: 105, alignItems: "center", justifyContent: "center" },
-
-brandShadow: { position: "absolute", fontSize: 84, fontWeight: "900", fontFamily: Platform.select({ ios: "Arial Black", android: "sans-serif-black" }), color: "#5A3F0A", letterSpacing: -1.36, width: "100%", textAlign: "center", top: 12 },
-
-brandMid: { position: "absolute", fontSize: 84, fontWeight: "900", fontFamily: Platform.select({ ios: "Arial Black", android: "sans-serif-black" }), color: "#B8781E", letterSpacing: -1.36, width: "100%", textAlign: "center", top: 6 },
-
-brandTop: { position: "absolute", fontSize: 84, fontWeight: "900", fontFamily: Platform.select({ ios: "Arial Black", android: "sans-serif-black" }), color: "#FFF6DD", letterSpacing: -1.36, width: "100%", textAlign: "center", top: 0 },
-
-tagline: { fontSize: 14, color: "#F5D78E", letterSpacing: 1, textAlign: "center" },
-
-simpleSteps: {
-  flexDirection: "row",
-  alignItems: "center",
-  justifyContent: "center",
-  flexWrap: "wrap",
-  gap: 10,
-  backgroundColor: "rgba(184,137,42,0.08)",
-  borderWidth: 1,
-  borderColor: "rgba(184,137,42,0.25)",
-  borderRadius: 16,
-  paddingVertical: 16,
-  paddingHorizontal: 10,
-  marginBottom: 18,
-},
-
-simpleStep: { alignItems: "center", gap: 4, minWidth: 78 },
-
-simpleStepNum: {
-  width: 26,
-  height: 26,
-  borderRadius: 13,
-  backgroundColor: GOLD,
-  color: "#1A1206",
-  fontSize: 13,
-  fontWeight: "800",
-  textAlign: "center",
-  lineHeight: 26,
-  overflow: "hidden",
-},
-
-simpleStepLabel: { fontSize: 11.5, fontWeight: "700", color: "#F3E9D6", textAlign: "center" },
-
-
-offerBar: { backgroundColor: "#0d0d0d", borderBottomWidth: 2, borderBottomColor: "#d4af37", borderRadius: 12, paddingVertical: 10, paddingHorizontal: 12, marginBottom: 14 },
-
-offerBarText: { color: "#fff", fontSize: 13, fontFamily: "Inter_600SemiBold", textAlign: "center", lineHeight: 18 },
-
-offerBarStrong: { color: "#f3d078", fontFamily: "Inter_700Bold" },
-
-primaryCta: { backgroundColor: "#d4af37", borderRadius: 999, paddingVertical: 15, alignItems: "center", marginBottom: 18 },
-
-primaryCtaText: { fontSize: 16, fontFamily: "Inter_700Bold", color: "#0A0804" },
-
-badgeRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, marginBottom: 24, paddingVertical: 10 },
-
-badgeItem: { flexDirection: "row", alignItems: "center", gap: 5 },
-
-badgeDivider: { width: 1, height: 12, backgroundColor: "rgba(201,150,12,0.25)" },
-
-badgeText: { fontSize: 11, fontWeight: "600", color: "rgba(245,237,216,0.75)" },
-
-cartoonCard: {
-
-backgroundColor: GOLD,
-
-borderRadius: 16,
-
-flexDirection: "row",
-
-alignItems: "center",
-
-gap: 14,
-
-padding: 16,
-
-marginBottom: 14,
-
-},
-
-cartoonIconWrap: {
-
-width: 48,
-
-height: 48,
-
-borderRadius: 12,
-
-backgroundColor: "rgba(10,8,4,0.12)",
-
-alignItems: "center",
-
-justifyContent: "center",
-
-},
-
-cartoonTitle: { fontSize: 16, fontFamily: "Inter_700Bold", color: "#0A0804" },
-
-cartoonSub: { fontSize: 12, color: "rgba(10,8,4,0.75)", marginTop: 2 },
-cartoonGiftBadge: {
-  backgroundColor: "rgba(10,8,4,0.12)",
-  borderRadius: 6,
-  paddingVertical: 3,
-  paddingHorizontal: 8,
-  alignSelf: "flex-start",
-  marginTop: 6,
-},
-cartoonGiftBadgeText: {
-  fontSize: 11,
-  fontWeight: "700",
-  color: "#0A0804",
-},
-
-ctaGold: { backgroundColor: GOLD, borderRadius: 10, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingVertical: 15, paddingHorizontal: 20 },
-
-ctaGoldText: { fontSize: 15, color: DARK, fontWeight: "700", flex: 1, textAlign: "center" },
-
-sectionTitle: { fontSize: 17, color: "#F5D78E", fontWeight: "700", letterSpacing: 0.3 },
-
-grid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
-
-card: { width: (SCREEN_W - 46) / 2, backgroundColor: "#1C1A14", borderRadius: 12, borderWidth: 1, borderColor: "rgba(201,150,12,0.2)", padding: 16, alignItems: "center", gap: 8, minHeight: 105, justifyContent: "center" },
-
-cardName: { fontSize: 13, fontWeight: "700", color: "#F5EDD8", textAlign: "center" },
-
-xmasBanner: { backgroundColor: "#7A0E0E", borderRadius: 12, padding: 14, gap: 8 },
-
-xmasTitle: { fontSize: 12, fontWeight: "700", color: "#F5D78E", letterSpacing: 1.5, marginBottom: 2 },
-
-xmasRow: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
-
-xmasItem: { fontSize: 12, color: "rgba(245,215,142,0.9)", flex: 1, lineHeight: 18 },
-
-mugFeature: { backgroundColor: "#0F0A04", borderWidth: 1, borderColor: "rgba(201,150,12,0.35)", borderRadius: 12, padding: 10, gap: 5 },
-
-mugLabel: { fontSize: 9, color: GOLD, letterSpacing: 2.5, fontWeight: "700" },
-
-mugTitle: { fontSize: 14, color: "#FFF5E0", fontWeight: "800" },
-
-mugImageRow: { flexDirection: "row", gap: 4, marginVertical: 8, borderRadius: 8, overflow: "hidden", backgroundColor: "#0F0A04" },
-
-mugImageHalf: { flex: 1, height: 140, backgroundColor: "#0F0A04" },
-
-mugDesc: { fontSize: 13, color: "#F3D078", fontWeight: "800" },
-
-mugDescSub: { fontSize: 11, color: "rgba(245,237,216,0.75)", lineHeight: 16, marginTop: 6 },
-
-mugBtn: { backgroundColor: GOLD, borderRadius: 8, paddingVertical: 8, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, marginTop: 2 },
-
-mugBtnText: { fontSize: 12, fontWeight: "700", color: DARK },
-
-divider: { borderTopWidth: 1, borderColor: "rgba(201,150,12,0.2)", paddingTop: 12, marginTop: 2 },
-
-dividerText: { fontSize: 16, color: GOLD, fontWeight: "700" },
-
-reviewSub: { fontSize: 11, color: "rgba(245,237,216,0.4)", fontStyle: "italic" },
-
-reviewCard: { backgroundColor: "#141008", borderWidth: 1, borderColor: "rgba(201,150,12,0.12)", borderRadius: 10, padding: 14, gap: 6 },
-
-reviewStarsRow: { flexDirection: "row", alignItems: "center", gap: 2 },
-
-reviewProduct: { fontSize: 9, color: "rgba(201,150,12,0.7)", marginLeft: 6 },
-
-reviewText: { fontSize: 12, color: "rgba(245,237,216,0.8)", lineHeight: 19, fontStyle: "italic" },
-
-reviewName: { fontSize: 11, color: GOLD, fontWeight: "600" },
-
-deliveryBox: { flexDirection: "row", alignItems: "flex-start", gap: 12, backgroundColor: "#0F1A0A", borderWidth: 1, borderColor: "rgba(100,180,80,0.2)", borderRadius: 10, padding: 14 },
-
-deliveryTitle: { fontSize: 13, fontWeight: "700", color: "#A8D878", marginBottom: 3 },
-
-deliverySub: { fontSize: 11, color: "rgba(245,237,216,0.55)", lineHeight: 18 },
-
-badges: { flexDirection: "row", flexWrap: "wrap", gap: 6, justifyContent: "center" },
-
-badge: { backgroundColor: "rgba(201,150,12,0.06)", borderWidth: 1, borderColor: "rgba(201,150,12,0.15)", borderRadius: 50, paddingVertical: 4, paddingHorizontal: 9 },
-
-badgeText: { fontSize: 9, color: "rgba(245,215,142,0.6)" },
-
-footerBrandWrap: { alignItems: "center", gap: 4, paddingVertical: 6 },
-
-footerBrand: { fontSize: 18, color: GOLD, fontWeight: "700", letterSpacing: 5 },
-
-footerSub: { fontSize: 10, color: "rgba(245,215,142,0.3)", textAlign: "center" },
-
-footerLink: { alignItems: "center", paddingVertical: 14, backgroundColor: "rgba(201,150,12,0.08)", borderRadius: 8, borderWidth: 1, borderColor: "rgba(201,150,12,0.25)" },
-
-footerLinkText: { fontSize: 13, color: "rgba(245,215,142,0.8)", fontWeight: "600" },
-
+  root: { flex: 1, backgroundColor: DARK },
+  scroll: { paddingHorizontal: 18, gap: 14 },
+
+  offerBar: { backgroundColor: "#0d0d0d", borderBottomWidth: 2, borderBottomColor: "#d4af37", borderRadius: 12, paddingVertical: 10, paddingHorizontal: 12 },
+  offerBarText: { color: "#fff", fontSize: 13, fontFamily: "Inter_600SemiBold", textAlign: "center", lineHeight: 18 },
+  offerBarStrong: { color: "#f3d078", fontFamily: "Inter_700Bold" },
+
+  hero: { height: SCREEN_W * 0.98, borderRadius: 22, overflow: "hidden", backgroundColor: "#0F0A04", borderWidth: 1, borderColor: "rgba(201,150,12,0.4)" },
+  heroImg: { position: "absolute", top: 0, left: 0, width: SCREEN_W - 36, height: (SCREEN_W - 36) * 1.12 },
+  heroFade: { position: "absolute", left: 0, right: 0, bottom: 0, height: "62%" },
+  heroText: { position: "absolute", left: 18, right: 18, bottom: 18, gap: 4 },
+  heroKicker: { fontSize: 11, color: "#F3D078", letterSpacing: 2.5, fontFamily: "Inter_700Bold" },
+  heroTitle: { fontSize: 26, color: "#FFF6DD", fontFamily: "Inter_700Bold", lineHeight: 31 },
+  heroSub: { fontSize: 13, color: "rgba(255,246,226,0.85)", marginBottom: 8 },
+  heroBtn: { alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: "#d4af37", borderRadius: 999, paddingVertical: 12, paddingHorizontal: 20 },
+  heroBtnText: { fontSize: 15, fontFamily: "Inter_700Bold", color: "#0A0804" },
+
+  badgeRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, paddingVertical: 4 },
+  badgeItem: { flexDirection: "row", alignItems: "center", gap: 5 },
+  badgeDivider: { width: 1, height: 12, backgroundColor: "rgba(201,150,12,0.25)" },
+  badgeText: { fontSize: 11, fontWeight: "600", color: "rgba(245,237,216,0.75)" },
+
+  sectionTitle: { fontSize: 19, color: "#F5D78E", fontFamily: "Inter_700Bold", marginTop: 6 },
+
+  rail: { gap: 12, paddingRight: 18 },
+  railCard: { width: CARD_W, backgroundColor: "#1C1A14", borderRadius: 16, borderWidth: 1, borderColor: "rgba(201,150,12,0.25)", overflow: "hidden" },
+  railImg: { width: CARD_W, height: CARD_W, backgroundColor: "#0F0A04" },
+  railBody: { padding: 12, gap: 2 },
+  railName: { fontSize: 14, fontFamily: "Inter_700Bold", color: "#F5EDD8" },
+  railSub: { fontSize: 11.5, color: "rgba(245,237,216,0.6)" },
+
+  cartoonCard: { backgroundColor: GOLD, borderRadius: 18, flexDirection: "row", alignItems: "center", gap: 14, padding: 16 },
+  cartoonIconWrap: { width: 48, height: 48, borderRadius: 12, backgroundColor: "rgba(10,8,4,0.12)", alignItems: "center", justifyContent: "center" },
+  cartoonTitle: { fontSize: 16, fontFamily: "Inter_700Bold", color: "#0A0804" },
+  cartoonSub: { fontSize: 12, color: "rgba(10,8,4,0.75)", marginTop: 2 },
+
+  grid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
+  card: { width: (SCREEN_W - 46) / 2, backgroundColor: "#1C1A14", borderRadius: 14, borderWidth: 1, borderColor: "rgba(201,150,12,0.2)", padding: 14, alignItems: "center", gap: 8, minHeight: 88, justifyContent: "center" },
+  cardName: { fontSize: 13, fontWeight: "700", color: "#F5EDD8", textAlign: "center" },
+
+  mugFeature: { backgroundColor: "#0F0A04", borderWidth: 1, borderColor: "rgba(201,150,12,0.35)", borderRadius: 18, overflow: "hidden" },
+  mugImg: { width: "100%", height: SCREEN_W * 0.62, backgroundColor: "#0F0A04" },
+  mugBody: { padding: 14, gap: 6 },
+  mugLabel: { fontSize: 10, color: GOLD, letterSpacing: 2.5, fontWeight: "700" },
+  mugTitle: { fontSize: 18, color: "#FFF5E0", fontFamily: "Inter_700Bold" },
+  mugDesc: { fontSize: 13, color: "rgba(245,237,216,0.8)", lineHeight: 19 },
+  mugBtn: { backgroundColor: GOLD, borderRadius: 10, paddingVertical: 11, paddingHorizontal: 14, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, marginTop: 6 },
+  mugBtnText: { fontSize: 14, fontWeight: "700", color: "#0A0804" },
+
+  reviewCard: { width: REVIEW_W, backgroundColor: "#141008", borderWidth: 1, borderColor: "rgba(201,150,12,0.2)", borderRadius: 16, padding: 16, gap: 8 },
+  reviewStarsRow: { flexDirection: "row", alignItems: "center", gap: 2 },
+  reviewText: { fontSize: 13, color: "rgba(245,237,216,0.9)", lineHeight: 20, fontStyle: "italic" },
+  reviewName: { fontSize: 12, color: GOLD, fontWeight: "700" },
+  reviewProduct: { color: "rgba(201,150,12,0.65)", fontWeight: "500" },
+
+  deliveryBox: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: "#0F1A0A", borderWidth: 1, borderColor: "rgba(100,180,80,0.25)", borderRadius: 16, padding: 16 },
+  deliveryTitle: { fontSize: 14, fontWeight: "700", color: "#A8D878", marginBottom: 3 },
+  deliverySub: { fontSize: 12, color: "rgba(245,237,216,0.65)", lineHeight: 18 },
+
+  ctaGold: { backgroundColor: GOLD, borderRadius: 14, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingVertical: 16, paddingHorizontal: 20 },
+  ctaGoldText: { fontSize: 15, color: "#0A0804", fontWeight: "700", flex: 1, textAlign: "center" },
+
+  footerBrandWrap: { alignItems: "center", gap: 4, paddingTop: 10 },
+  footerBrand: { fontSize: 18, color: GOLD, fontWeight: "700", letterSpacing: 5 },
+  footerSub: { fontSize: 10, color: "rgba(245,215,142,0.45)", textAlign: "center" },
+  footerLinks: { flexDirection: "row", justifyContent: "center", alignItems: "center", gap: 10, paddingBottom: 6 },
+  footerLinkText: { fontSize: 12, color: "rgba(245,215,142,0.7)", fontWeight: "600" },
+  footerDot: { color: "rgba(245,215,142,0.4)" },
 });
