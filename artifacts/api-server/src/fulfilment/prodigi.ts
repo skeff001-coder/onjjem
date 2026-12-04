@@ -681,6 +681,7 @@ export interface FulfilmentOrder {
   extraItems?: { sku: string; photoBase64: string }[];
   // Customer paid for Express delivery at checkout.
   express?: boolean;
+  overnight?: boolean; // customer paid for next-day (Prodigi Overnight)
   // Calendars: one picture per page (cover, Jan..Dec), matched to pageAreas.
   pagePhotos?: string[];
 }
@@ -830,6 +831,7 @@ async function jemziHiddenPhoto(photoBase64: string): Promise<string> {
 
 // Use Budget delivery only when every product in the parcel allows it.
 function orderShippingMethod(order: FulfilmentOrder): string {
+  if (order.overnight) return "Overnight";
   if (order.express) return "Express";
   const skus = [order.sku, ...(order.extraItems ?? []).map((i) => i.sku)];
   const allBudget = skus.every((s) => PRODIGI_PRODUCTS[s]?.shipping === "Budget");
@@ -995,6 +997,10 @@ async function submitToProdigi(
 
   // Safety net: if Prodigi won't send this order by Budget, send it Standard
   // instead so the customer's order never gets stuck.
+  if (!resp.ok && payload.shippingMethod === "Overnight" && resp.status >= 400 && resp.status < 500) {
+    logger.warn({ stripeSession: order.stripeSessionId }, "Overnight refused — retrying with Express");
+    resp = await post({ ...payload, shippingMethod: "Express" });
+  }
   if (!resp.ok && (payload.shippingMethod === "Budget" || payload.shippingMethod === "Express") && resp.status >= 400 && resp.status < 500) {
     const firstError = await resp.text().catch(() => "");
     logger.warn({ firstError: firstError.slice(0, 300), stripeSession: order.stripeSessionId }, "Budget delivery refused — retrying with Standard");

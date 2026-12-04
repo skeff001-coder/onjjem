@@ -152,8 +152,15 @@ const LATE_EXPRESS_RULES: [RegExp, string][] = [
   [/^mug-11oz$/, "2026-12-16T23:59:59Z"],
   [/^giftwrap-roll2$/, "2026-12-17T23:59:59Z"],
   [/^(canvas-stretched-a5|canvas-stretched-a4)$/, "2026-12-18T23:59:59Z"],
-  [/^(card-7x5|card-giant-a4)$/, "2026-12-18T23:59:59Z"],
+  [/^(card-7x5|card-giant-a4)$/, "2026-12-17T23:59:59Z"], // Prodigi fine-art cards: Express last order Thu 17 Dec
 ];
+// Next-day (Prodigi Overnight £11.05 quote, 4 Dec 2026): cards and wrapping roll only, last order Sat 19 Dec.
+export const NEXTDAY_PENCE = 1499;
+const NEXTDAY_RE = /^(card-7x5|card-giant-a4|giftwrap-roll2)$/;
+const NEXTDAY_END = Date.parse("2026-12-19T23:59:59Z");
+function nextDayOk(skus: string[], now = Date.now()): boolean {
+  return skus.length > 0 && now > FREE_DELIVERY_ENDS && now <= NEXTDAY_END && skus.every((s) => NEXTDAY_RE.test(s));
+}
 function lateExpressOk(skus: string[], now = Date.now()): boolean {
   if (!skus.length || now <= FREE_DELIVERY_ENDS) return false;
   let end = Infinity;
@@ -166,6 +173,16 @@ function lateExpressOk(skus: string[], now = Date.now()): boolean {
 }
 function ukShippingOptions(skus: string[]) {
   const opts: any[] = [{ shipping_rate: FREE_UK_RATE }];
+  if (nextDayOk(skus)) {
+    opts.push({
+      shipping_rate_data: {
+        type: "fixed_amount",
+        display_name: "Next-day delivery: tracked, arrives the day after we post it",
+        fixed_amount: { amount: NEXTDAY_PENCE, currency: "gbp" },
+        metadata: { onjjem_express: "true" },
+      },
+    });
+  }
   if (lateExpressOk(skus)) {
     opts.push({
       shipping_rate_data: {
