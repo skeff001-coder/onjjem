@@ -73,11 +73,14 @@ const FAVOURITES = IS_US
     ]
   : [
       { name: "Christmas Jumpers", sub: "Family, dog or baby · £29.99", img: "christmas-sweatshirt-hero-photo.jpg", path: "christmas-sweatshirt" },
+      { name: "Photo Tattoos", sub: "Stocking filler · from £6.99", img: "tattoo-hero.jpg", path: "frames-gifts.html" },
       { name: "Gift Wrap", sub: "Wrap it in their face", img: "giftwrap-hero.jpg", path: "giftwrap" },
+      { name: "Magic Reveal Mug", sub: "Your photo appears with hot water", img: "magic-mug-hero.jpg", path: "mug" },
+      { name: "Playing Cards", sub: "Your photo on every card · £15.99", img: "playing-cards-hero.jpg", path: "playing-cards" },
       { name: "Cushions", sub: "Cosy and personal", img: "cushion-mockup.jpg", path: "cushions" },
       { name: "Christmas Cards", sub: "Your family on the card", img: "christmas-card-hero.jpg", path: "cards" },
       { name: "Photo Baubles", sub: "Your dog on the tree", img: "bauble-hero.jpg", path: "bauble" },
-      { name: "Photo Jigsaw", sub: "Find Jemzi in your photo", img: "jigsaw-hero.jpg", path: "jemzsaw" },
+      { name: "Photo Jigsaw", sub: "From £20.99", img: "jigsaw-hero.jpg", path: "jemzsaw" },
     ];
 
 // Days left to order for Christmas (UK cut-off 12 December). Null outside the window.
@@ -116,7 +119,7 @@ export default function HomeScreen() {
         {/* Big Christmas hero */}
         <TouchableOpacity style={s.hero} onPress={() => openUrl(jumperUrl)} activeOpacity={0.92}>
           <Image source={{ uri: SITE + "christmas-sweatshirt-hero-photo.jpg" }} style={s.heroImg} resizeMode="cover" />
-          <LinearGradient colors={["rgba(0,0,0,0)", "rgba(10,8,4,0.92)"]} style={s.heroFade} />
+          <LinearGradient colors={["rgba(0,0,0,0)", "rgba(10,8,4,0.82)", "rgba(10,8,4,0.97)"]} locations={[0, 0.45, 1]} style={s.heroFade} />
           <View style={s.heroText}>
             <Text style={s.heroKicker}>CHRISTMAS JUMPERS</Text>
             <Text style={s.heroTitle}>Your family on a sweatshirt</Text>
@@ -144,7 +147,7 @@ export default function HomeScreen() {
         </View>
 
         {/* Swipeable picture row */}
-        <Text style={s.sectionTitle}>Christmas favourites</Text>
+        <Text style={s.sectionTitle}>Christmas gift ideas</Text>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.rail} snapToInterval={CARD_W + 12} decelerationRate="fast">
           {FAVOURITES.map((f, i) => (
             <TouchableOpacity key={i} style={s.railCard} onPress={() => openUrl(base + f.path)} activeOpacity={0.88}>
@@ -257,7 +260,7 @@ const s = StyleSheet.create({
 
   hero: { height: SCREEN_W * 0.98, borderRadius: 22, overflow: "hidden", backgroundColor: "#0F0A04", borderWidth: 1, borderColor: "rgba(201,150,12,0.4)" },
   heroImg: { position: "absolute", top: 0, left: 0, width: SCREEN_W - 36, height: (SCREEN_W - 36) * 1.12 },
-  heroFade: { position: "absolute", left: 0, right: 0, bottom: 0, height: "62%" },
+  heroFade: { position: "absolute", left: 0, right: 0, bottom: 0, height: "75%" },
   heroText: { position: "absolute", left: 18, right: 18, bottom: 18, gap: 4 },
   heroKicker: { fontSize: 11, color: "#F3D078", letterSpacing: 2.5, fontFamily: "Inter_700Bold" },
   heroTitle: { fontSize: 26, color: "#FFF6DD", fontFamily: "Inter_700Bold", lineHeight: 31 },

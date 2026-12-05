@@ -26,11 +26,13 @@ export const SHOP_TILES = IS_US
     ]
   : [
       { name: "Christmas", icon: "gift-outline", url: "https://onjjem.com/shop-christmas" },
-      { name: "Wall Art", icon: "image-outline", url: "https://onjjem.com/shop-wall-art" },
+      { name: "Jumpers & clothing", icon: "shirt-outline", url: "https://onjjem.com/shop-jumpers" },
+      { name: "Games, fun & party", icon: "game-controller-outline", url: "https://onjjem.com/shop-fun" },
       { name: "Home & Kitchen", icon: "cafe-outline", url: "https://onjjem.com/shop-home" },
-      { name: "Clothing & Kids", icon: "shirt-outline", url: "https://onjjem.com/shop-clothing" },
+      { name: "Wall Art", icon: "image-outline", url: "https://onjjem.com/shop-wall-art" },
       { name: "Pets", icon: "paw-outline", url: "https://onjjem.com/shop-pets" },
       { name: "Deals", icon: "pricetag-outline", url: "https://onjjem.com/shop-deals" },
+      { name: "Gift cards", icon: "card-outline", url: "https://onjjem.com/gift-cards" },
     ];
 
 export const MUG_URL = IS_US ? "https://onjjem.com/us/mug" : "https://onjjem.com/mug";
