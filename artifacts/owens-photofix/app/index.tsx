@@ -130,18 +130,16 @@ export default function HomeScreen() {
 
         <View style={s.badgeRow}>
           <View style={s.badgeItem}>
-            <Ionicons name="shield-checkmark-outline" size={16} color="#C9960C" />
-            <Text style={s.badgeText}>UK Family Business</Text>
+            <Ionicons name="shield-checkmark-outline" size={18} color="#C9960C" />
+            <Text style={s.badgeText}>UK Family{"\n"}Business</Text>
           </View>
-          <View style={s.badgeDivider} />
           <View style={s.badgeItem}>
-            <Ionicons name="rocket-outline" size={16} color="#C9960C" />
-            <Text style={s.badgeText}>Tracked Delivery</Text>
+            <Ionicons name="rocket-outline" size={18} color="#C9960C" />
+            <Text style={s.badgeText}>{IS_US ? "Delivered" : "Free UK"}{"\n"}{IS_US ? "across the USA" : "Delivery"}</Text>
           </View>
-          <View style={s.badgeDivider} />
           <View style={s.badgeItem}>
-            <Ionicons name="lock-closed-outline" size={16} color="#C9960C" />
-            <Text style={s.badgeText}>Secure Checkout</Text>
+            <Ionicons name="lock-closed-outline" size={18} color="#C9960C" />
+            <Text style={s.badgeText}>Secure{"\n"}Checkout</Text>
           </View>
         </View>
 
@@ -213,9 +211,9 @@ export default function HomeScreen() {
         <View style={s.deliveryBox}>
           <Ionicons name="rocket-outline" size={26} color="#A8D878" />
           <View style={{ flex: 1 }}>
-            <Text style={s.deliveryTitle}>{IS_US ? "Tracked US Delivery" : "Free UK Delivery"}</Text>
+            <Text style={s.deliveryTitle}>{IS_US ? "US Delivery" : "Free UK Delivery"}</Text>
             <Text style={s.deliverySub}>
-              {IS_US ? "Tracked delivery across the USA. Every gift is made to order with your photo." : "Free tracked delivery to your door. Every gift is made to order with your photo."}
+              {IS_US ? "Delivery across the USA. Every gift is made to order with your photo." : "Free delivery to your door. Every gift is made to order with your photo."}
             </Text>
           </View>
         </View>
@@ -267,10 +265,10 @@ const s = StyleSheet.create({
   heroBtn: { alignSelf: "flex-start", flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: "#d4af37", borderRadius: 999, paddingVertical: 12, paddingHorizontal: 20 },
   heroBtnText: { fontSize: 15, fontFamily: "Inter_700Bold", color: "#0A0804" },
 
-  badgeRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, paddingVertical: 4 },
-  badgeItem: { flexDirection: "row", alignItems: "center", gap: 5 },
+  badgeRow: { flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", paddingVertical: 6, paddingHorizontal: 8 },
+  badgeItem: { flex: 1, alignItems: "center" },
   badgeDivider: { width: 1, height: 12, backgroundColor: "rgba(201,150,12,0.25)" },
-  badgeText: { fontSize: 11, fontWeight: "600", color: "rgba(245,237,216,0.75)" },
+  badgeText: { fontSize: 12, fontWeight: "600", color: "rgba(245,237,216,0.8)", textAlign: "center", marginTop: 4 },
 
   sectionTitle: { fontSize: 19, color: "#F5D78E", fontFamily: "Inter_700Bold", marginTop: 6 },
 
