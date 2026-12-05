@@ -392,7 +392,7 @@ export const SHOP_SKU_PRICES = {
   "PATCH-SQUARE": { name: "Custom Photo Patch (Square)", pricePence: 899 },
 
   // Temporary Tattoos
-  "tattoo-s": { name: "Temporary Photo Tattoo (Small)", pricePence: 799 },
+  "tattoo-s": { name: "Temporary Photo Tattoo (Small)", pricePence: 699 },
   "tattoo-m": { name: "Temporary Photo Tattoo (Medium)", pricePence: 849 },
   "tattoo-l": { name: "Temporary Photo Tattoo (Large)", pricePence: 949 },
   "tattoo-xl": { name: "Temporary Photo Tattoo (XL)", pricePence: 1199 },
