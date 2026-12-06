@@ -32,7 +32,7 @@ Turn any photo into a vibrant animated illustration. Free to try this Christmas.
 
 WHY ONJJEM
 - See your design before you pay
-- Free tracked UK delivery
+- Free UK delivery
 - Secure checkout
 - A UK family business
 
@@ -40,7 +40,7 @@ Order by 12 December for Christmas delivery.
 
 ## Screenshot captions (in this order, using your iPhone screenshots)
 1. Your family on a Christmas jumper
-2. Christmas favourites, swipe to browse
+2. Christmas gift ideas, swipe to browse
 3. Turn any photo into a cartoon
 4. Real reviews from real customers
 5. Free UK delivery. Order by 12 December
