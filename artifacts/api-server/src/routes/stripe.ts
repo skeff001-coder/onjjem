@@ -187,7 +187,7 @@ function ukShippingOptions(skus: string[]) {
     opts.push({
       shipping_rate_data: {
         type: "fixed_amount",
-        display_name: "Late Christmas delivery: tracked express, in time for Christmas",
+        display_name: "Late Christmas delivery: tracked express (best chance of arriving by Christmas)",
         fixed_amount: { amount: LATE_EXPRESS_PENCE, currency: "gbp" },
         metadata: { onjjem_express: "true" },
       },
