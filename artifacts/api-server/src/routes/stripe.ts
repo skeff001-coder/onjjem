@@ -481,15 +481,6 @@ router.post("/stripe/checkout", async (req: Request, res: Response) => {
       mode: "payment",
       // No discount codes can be used to buy a gift card (the £100 card gets its £20 bonus instead).
       ...(bfDiscount ? { discounts: bfDiscount } : /giftcard-/.test(body.sku) ? {} : { allow_promotion_codes: true }),
-      ...(isUS && body.sku.startsWith("US-TAP-")
-        ? {
-            custom_text: {
-              submit: {
-                message: `🎁 Free gift card included! We'll email you a $${body.sku === "US-TAP-M" || body.sku === "US-TAP-L" ? 10 : 5} gift code after your order.`,
-              },
-            },
-          }
-        : {}),
       ...cartRecovery(body.remindMe),
       // Gift cards are emailed: no address or delivery step at checkout.
       ...(isGiftCard ? {} : {
