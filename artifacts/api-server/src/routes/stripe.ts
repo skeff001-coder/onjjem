@@ -248,8 +248,8 @@ const HALLOWEEN_FREE_CARTOON = (sku: string) =>
 const BF_ACTIVE = () => { const t = Date.now(); return t >= Date.parse("2026-10-29T00:00:00Z") && t < Date.parse("2026-12-01T00:00:00Z"); };
 const HALF_CUSHION_ANCHOR = (sku: string) => /^(H-BLA-|canvas-|ECO-CAN-|ECO-ROL-|eco-rolled-|GLOBAL-SLIMCAN-|GLOBAL-CAN-|art-print-|poster-|budget-poster-|framed|GLOBAL-FRA|GLOBAL-BOX)/i.test(sku);
 const BF_ELIGIBLE = (sku: string) => /^(canvas-|mug-11oz$|mug-15oz$|magic-mug$|art-print-|poster-|cushion-|CLASSIC-POST)/.test(sku);
-// Christmas special: the cartoon is free on every UK gift from 1 Nov to 24 Dec 2026.
-const XMAS_FREE_CARTOON = () => { const t = Date.now(); return t >= Date.parse("2026-11-01T00:00:00Z") && t < Date.parse("2026-12-25T00:00:00Z"); };
+// Christmas special: the cartoon is free on every UK gift from 1 Nov to 12 Dec 2026.
+const XMAS_FREE_CARTOON = () => { const t = Date.now(); return t >= Date.parse("2026-11-01T00:00:00Z") && t < Date.parse("2026-12-13T00:00:00Z"); };
 // Giveaway entrants (Oct 2026) get the cartoon free on any gift until 30 Nov 2026.
 async function isGiveawayEntrant(email?: string): Promise<boolean> {
   if (!email || Date.now() > Date.parse("2026-11-30T23:59:59Z")) return false;
