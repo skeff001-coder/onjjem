@@ -57,7 +57,7 @@ export function BrandHeader() {
         <View style={st.ruleLine} />
       </View>
 
-      <Text style={st.tagline}>Personalised luxury for the moments that matter</Text>
+      <Text style={st.tagline}>Capture the moment. Treasure the gift.</Text>
     </View>
   );
 }
