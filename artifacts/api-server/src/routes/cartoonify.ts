@@ -165,20 +165,35 @@ export async function generateCartoon(base64Image: string, mimeType: string, sty
       responseModalities: ["IMAGE"],
     },
   });
-  let response;
+  const pickImage = (r: any) => {
+    const parts = r?.candidates?.[0]?.content?.parts ?? [];
+    return parts.find((p: any) => p.inlineData);
+  };
+  const whyEmpty = (r: any) =>
+    [r?.promptFeedback?.blockReason, r?.candidates?.[0]?.finishReason]
+      .filter(Boolean).join("/") || "no image";
+
+  // Best quality first (Nano Banana 2). If it errors OR comes back without
+  // an image, try the older model once before giving up.
+  let response: any;
+  let imagePart: any;
   try {
-    // Best quality first (Nano Banana 2, a bit slower); the faster, cheaper
-    // model is only the fallback if the better one fails.
     response = await request("gemini-3.1-flash-image");
+    imagePart = pickImage(response);
   } catch (err) {
-    response = await request("gemini-2.5-flash-image");
+    response = undefined;
   }
-
-  const parts = response.candidates?.[0]?.content?.parts ?? [];
-  const imagePart = parts.find((p: any) => p.inlineData);
-
   if (!imagePart || !imagePart.inlineData) {
-    throw new Error("The cartoon generator didn't return an image.");
+    const first = response ? whyEmpty(response) : "error";
+    response = await request("gemini-2.5-flash-image");
+    imagePart = pickImage(response);
+    if (!imagePart || !imagePart.inlineData) {
+      const e: any = new Error(
+        `The cartoon generator didn't return an image (${first}; ${whyEmpty(response)}).`,
+      );
+      e.noImage = true;
+      throw e;
+    }
   }
 
   return {
@@ -373,7 +388,8 @@ router.post("/cartoonify", async (req: Request, res: Response) => {
     res.json(result);
   } catch (e: any) {
     req.log.error({ err: e }, "Cartoonify generation failed");
-    res.status(500).json({
+    res.status(e?.noImage ? 422 : 500).json({
+      noImage: !!e?.noImage,
       error: "Could not generate the cartoon version. Please try again.",
       details: e?.message,
     });
