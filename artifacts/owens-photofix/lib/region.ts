@@ -44,5 +44,5 @@ export const DELIVERY_URL = IS_US ? "https://onjjem.com/us/shipping" : "https://
 export function cartoonIsFree(): boolean {
   if (IS_US) return true;
   const t = Date.now();
-  return t >= Date.parse("2026-11-01T00:00:00Z") && t < Date.parse("2026-12-25T00:00:00Z");
+  return t >= Date.parse("2026-11-01T00:00:00Z") && t < Date.parse("2026-12-13T00:00:00Z");
 }
