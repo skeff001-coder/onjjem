@@ -13,7 +13,7 @@ const router = Router();
 // email each time).
 const DATA_DIR = process.env.RAILWAY_VOLUME_MOUNT_PATH || "/tmp";
 const DATA_FILE = join(DATA_DIR, "cartoonify_free_previews.json");
-const MAX_PREVIEWS_PER_IP_PER_DAY = 6;
+const MAX_PREVIEWS_PER_IP_PER_DAY = 3;
 const MAX_PREVIEWS_PER_EMAIL = 1;
 
 function readStore(): { emails: Record<string, number>; ipDaily: Record<string, { day: string; count: number }> } {
