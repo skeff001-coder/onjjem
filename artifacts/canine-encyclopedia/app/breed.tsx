@@ -71,6 +71,19 @@ async function fetchBreedPhotos(breedName: string, count = 12): Promise<string[]
   return [];
 }
 
+// Bold, playful "sticker" look shared with the Scanner screen.
+const INK = "#2b1a10";
+const SUN = "#ffc933";
+const TENNIS = "#c6f135";
+const BUBBLE = "#ff8fb1";
+const SKY = "#8ec9ff";
+const stickerShadow = (offset = 4, color = INK) => ({
+  shadowColor: color,
+  shadowOpacity: 1,
+  shadowRadius: 0,
+  shadowOffset: { width: offset, height: offset },
+});
+
 const SOCIALS = [
   { id: "whatsapp",  label: "WhatsApp",  emoji: "💬", color: "#25D366", bg: "#25D36618" },
   { id: "facebook",  label: "Facebook",  emoji: "📘", color: "#1877F2", bg: "#1877F218" },
@@ -146,12 +159,12 @@ function ShareStrip({ breed, dogName }: ShareStripProps) {
   };
 
   return (
-    <View style={[shareStyles.wrap, { backgroundColor: colors.navyMid, borderColor: colors.border }]}>
+    <View style={[shareStyles.wrap, { backgroundColor: "#fff9ed", borderColor: INK }]}>
       <View style={shareStyles.header}>
         <Ionicons name="share-social-outline" size={15} color={colors.gold} />
-        <Text style={[shareStyles.heading, { color: colors.cream }]}>Share the breed</Text>
+        <Text style={[shareStyles.heading, { color: INK }]}>Share the breed</Text>
       </View>
-      <Text style={[shareStyles.sub, { color: colors.creamMuted }]}>
+      <Text style={[shareStyles.sub, { color: colors.mutedForeground }]}>
         Tell your followers what breed {dogName || "your dog"} is
       </Text>
       <View style={shareStyles.row}>
@@ -159,11 +172,11 @@ function ShareStrip({ breed, dogName }: ShareStripProps) {
           <TouchableOpacity
             key={s.id}
             onPress={() => handlePress(s.id)}
-            style={[shareStyles.btn, { backgroundColor: s.bg, borderColor: s.color + "44" }]}
+            style={[shareStyles.btn, { backgroundColor: s.color }]}
             activeOpacity={0.75}
           >
             <Text style={shareStyles.btnEmoji}>{s.emoji}</Text>
-            <Text style={[shareStyles.btnLabel, { color: s.color }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{s.label}</Text>
+            <Text style={[shareStyles.btnLabel, { color: s.id === "more" ? INK : "#ffffff" }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{s.label}</Text>
           </TouchableOpacity>
         ))}
       </View>
@@ -174,15 +187,16 @@ function ShareStrip({ breed, dogName }: ShareStripProps) {
 const shareStyles = StyleSheet.create({
   wrap: {
     marginHorizontal: 16,
-    marginTop: 12,
-    borderRadius: 18,
-    borderWidth: 1,
+    marginTop: 14,
+    borderRadius: 22,
+    borderWidth: 3,
     padding: 16,
     gap: 8,
+    ...stickerShadow(4),
   },
   header: { flexDirection: "row", alignItems: "center", gap: 7 },
-  heading: { fontSize: 14, fontFamily: "Inter_700Bold" },
-  sub: { fontSize: 12, fontFamily: "Inter_400Regular", lineHeight: 17 },
+  heading: { fontSize: 18, fontFamily: "Inter_700Bold", letterSpacing: -0.3 },
+  sub: { fontSize: 13, fontFamily: "Inter_400Regular", lineHeight: 17 },
   row: { flexDirection: "row", gap: 8, flexWrap: "wrap", marginTop: 4 },
   btn: {
     flex: 1,
@@ -190,13 +204,15 @@ const shareStyles = StyleSheet.create({
     paddingHorizontal: 4,
     alignItems: "center",
     justifyContent: "center",
-    paddingVertical: 10,
-    borderRadius: 12,
-    borderWidth: 1,
+    paddingVertical: 12,
+    borderRadius: 14,
+    borderWidth: 2.5,
+    borderColor: INK,
     gap: 3,
+    ...stickerShadow(2),
   },
   btnEmoji: { fontSize: 20 },
-  btnLabel: { fontSize: 10, fontFamily: "Inter_700Bold", letterSpacing: 0.2 },
+  btnLabel: { fontSize: 11, fontFamily: "Inter_700Bold", letterSpacing: 0 },
 });
 
 function InnerVoiceCard({ breed, dogName }: { breed: string; dogName: string }) {
@@ -451,20 +467,20 @@ export default function BreedScreen() {
               <Ionicons name="paw-outline" size={60} color={colors.gold + "44"} />
             </View>
           )}
-          <View style={[StyleSheet.absoluteFill, { backgroundColor: "rgba(10,14,26,0.52)" }]} />
+          <View style={[StyleSheet.absoluteFill, { backgroundColor: "rgba(43,26,16,0.38)" }]} />
 
           <TouchableOpacity
             onPress={() => router.back()}
-            style={[styles.backBtn, { backgroundColor: "rgba(10,14,26,0.7)" }]}
+            style={[styles.backBtn, { backgroundColor: "#fff9ed", borderWidth: 2.5, borderColor: INK }]}
           >
-            <Ionicons name="chevron-back" size={22} color="#f5f0e8" />
+            <Ionicons name="chevron-back" size={22} color={INK} />
           </TouchableOpacity>
 
           <View style={styles.heroMeta}>
             {isPersonalised && (
-              <View style={[styles.dogNameBadge, { backgroundColor: colors.gold }]}>
-                <Ionicons name="heart" size={12} color={colors.navy} />
-                <Text style={[styles.dogNameBadgeText, { color: colors.navy }]}>{dogName}</Text>
+              <View style={[styles.dogNameBadge, { backgroundColor: BUBBLE, borderWidth: 2, borderColor: INK }]}>
+                <Ionicons name="heart" size={12} color={INK} />
+                <Text style={[styles.dogNameBadgeText, { color: INK }]}>{dogName}</Text>
               </View>
             )}
             <Text style={styles.breedTitle}>{currentScan.breed}</Text>
@@ -472,7 +488,7 @@ export default function BreedScreen() {
               <Text style={styles.breedMix}>Mix: {currentScan.mixBreeds.join(" · ")}</Text>
             )}
             {k && (
-              <Text style={[styles.groupLabel, { color: "#c9a84c" }]}>
+              <Text style={[styles.groupLabel, { color: TENNIS }]}>
                 {k.functionalGroup.group}
               </Text>
             )}
@@ -487,33 +503,34 @@ export default function BreedScreen() {
               flexDirection: "row",
               alignItems: "center",
               gap: 12,
-              backgroundColor: "rgba(201,168,76,0.08)",
-              borderWidth: 1,
-              borderColor: "rgba(201,168,76,0.25)",
-              borderRadius: 16,
+              backgroundColor: SUN,
+              borderWidth: 3,
+              borderColor: INK,
+              borderRadius: 20,
               marginHorizontal: 16,
-              marginTop: 16,
+              marginTop: 18,
               padding: 16,
+              ...stickerShadow(4),
             }}
           >
-            <Ionicons name="sparkles" size={24} color={colors.gold} />
+            <Ionicons name="sparkles" size={26} color={INK} />
             <View style={{ flex: 1 }}>
-              <Text style={{ fontSize: 14, fontWeight: "700", color: colors.foreground }}>
-                Unlock {displayName}'s full story — £2.99
+              <Text style={{ fontSize: 16, fontFamily: "Inter_700Bold", color: INK, letterSpacing: -0.3 }}>
+                Unlock everything for {displayName} — £2.99
               </Text>
-              <Text style={{ fontSize: 12, color: colors.mutedForeground, marginTop: 2 }}>
-                Loyalty Card access · DNA, Age & Personality reports
+              <Text style={{ fontSize: 13, fontFamily: "Inter_500Medium", color: INK, marginTop: 2 }}>
+                Personality, health guide, tricks, human age and 3 cartoons
               </Text>
             </View>
-            <Ionicons name="chevron-forward" size={18} color={colors.mutedForeground} />
+            <Ionicons name="chevron-forward" size={20} color={INK} />
           </TouchableOpacity>
         )}
 
         {/* Breed Photo Gallery */}
-        <View style={[styles.photoSection, { backgroundColor: colors.navyMid }]}>
+        <View style={[styles.photoSection, { backgroundColor: SKY, borderColor: INK }]}>
           <View style={styles.photoHeader}>
-            <Ionicons name="images-outline" size={16} color={colors.gold} />
-            <Text style={[styles.photoHeading, { color: colors.foreground }]}>
+            <Ionicons name="images-outline" size={18} color={INK} />
+            <Text style={[styles.photoHeading, { color: INK }]}>
               {currentScan.breed} Gallery
             </Text>
           </View>
@@ -533,8 +550,8 @@ export default function BreedScreen() {
               {currentPhotoUri && (
                 <View style={styles.photoWrap}>
                   <Image source={{ uri: currentPhotoUri }} style={[styles.photoTile, { width: PHOTO_SIZE, height: PHOTO_SIZE }]} resizeMode="cover" />
-                  <View style={[styles.yourDogBadge, { backgroundColor: colors.gold }]}>
-                    <Text style={[styles.yourDogBadgeText, { color: colors.navy }]}>
+                  <View style={[styles.yourDogBadge, { backgroundColor: SUN, borderWidth: 2, borderColor: INK }]}>
+                    <Text style={[styles.yourDogBadgeText, { color: INK }]}>
                       {dogName || "Your dog"}
                     </Text>
                   </View>
@@ -631,7 +648,16 @@ export default function BreedScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  heroSection: { height: 300, position: "relative", justifyContent: "flex-end" },
+  heroSection: {
+    height: 310,
+    position: "relative",
+    justifyContent: "flex-end",
+    overflow: "hidden",
+    borderBottomLeftRadius: 34,
+    borderBottomRightRadius: 34,
+    borderBottomWidth: 4,
+    borderColor: INK,
+  },
   backBtn: {
     position: "absolute",
     top: 52,
@@ -655,13 +681,31 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   dogNameBadgeText: { fontSize: 12, fontFamily: "Inter_700Bold", letterSpacing: 0.3 },
-  breedTitle: { fontSize: 28, fontFamily: "Inter_700Bold", color: "#f5f0e8", letterSpacing: -0.3 },
-  breedMix: { fontSize: 13, fontFamily: "Inter_400Regular", color: "#c9a84c" },
-  groupLabel: { fontSize: 13, fontFamily: "Inter_500Medium" },
+  breedTitle: {
+    fontSize: 30,
+    fontFamily: "Inter_700Bold",
+    color: INK,
+    letterSpacing: -0.8,
+    alignSelf: "flex-start",
+    maxWidth: "100%",
+    backgroundColor: SUN,
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    borderRadius: 16,
+    borderWidth: 3,
+    borderColor: INK,
+    overflow: "hidden",
+    transform: [{ rotate: "-2deg" }],
+  },
+  breedMix: { fontSize: 14, fontFamily: "Inter_700Bold", color: "#ffffff" },
+  groupLabel: { fontSize: 14, fontFamily: "Inter_700Bold" },
 
   photoSection: {
-    paddingVertical: 14,
-    gap: 10,
+    paddingVertical: 16,
+    gap: 12,
+    marginTop: 18,
+    borderTopWidth: 3,
+    borderBottomWidth: 3,
   },
   photoHeader: {
     flexDirection: "row",
@@ -670,9 +714,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   photoHeading: {
-    fontSize: 14,
+    fontSize: 18,
     fontFamily: "Inter_700Bold",
-    letterSpacing: 0.2,
+    letterSpacing: -0.3,
   },
   photosLoading: {
     flexDirection: "row",
@@ -693,7 +737,9 @@ const styles = StyleSheet.create({
     position: "relative",
   },
   photoTile: {
-    borderRadius: 12,
+    borderRadius: 16,
+    borderWidth: 3,
+    borderColor: INK,
     overflow: "hidden",
   },
   yourDogBadge: {

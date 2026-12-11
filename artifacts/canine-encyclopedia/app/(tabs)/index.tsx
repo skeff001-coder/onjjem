@@ -197,6 +197,21 @@ function MugRevealLoop() {
 }
 
 /* ─── Header ─── */
+// Bold, playful "sticker" look: thick dark outlines + hard offset shadows on
+// sunny, saturated blocks. Local to the Scanner screen so other screens keep
+// their existing look.
+const INK = "#2b1a10";
+const SUN = "#ffc933";
+const TENNIS = "#c6f135";
+const BUBBLE = "#ff8fb1";
+const SKY = "#8ec9ff";
+const sticker = (offset = 4, color = INK) => ({
+  shadowColor: color,
+  shadowOpacity: 1,
+  shadowRadius: 0,
+  shadowOffset: { width: offset, height: offset },
+});
+
 function ScannerHeader({
   onScanPress,
   onCreatePosterPress,
@@ -230,21 +245,22 @@ function ScannerHeader({
 
       {/* ── Hero Showcase Card ── */}
       <View style={{
-        backgroundColor: colors.card,
-        borderRadius: 28,
-        borderWidth: 1,
-        borderColor: colors.border,
+        backgroundColor: SUN,
+        borderRadius: 30,
+        borderWidth: 3,
+        borderColor: INK,
         padding: 22,
         alignItems: "center",
         gap: 16,
+        ...sticker(6),
       }}>
         {/* Animated poster mockup */}
-        <Animated.View style={{ width: "58%", aspectRatio: 3 / 4, transform: [{ translateY: floatY }], marginTop: 6 }}>
+        <Animated.View style={{ width: "58%", aspectRatio: 3 / 4, transform: [{ translateY: floatY }, { rotate: "-3deg" }], marginTop: 10 }}>
           <View style={{
             flex: 1, borderRadius: 22, backgroundColor: colors.navy,
-            borderWidth: 3, borderColor: colors.gold, overflow: "hidden",
+            borderWidth: 3, borderColor: INK, overflow: "hidden",
             alignItems: "center", justifyContent: "center", padding: 12,
-            shadowColor: colors.navy, shadowOpacity: 0.3, shadowRadius: 16, shadowOffset: { width: 0, height: 8 }, elevation: 6,
+            ...sticker(6, "#fff9ed"),
           }}>
             <View style={{ flexDirection: "row", alignItems: "flex-end" }}>
               <Ionicons name="person" size={46} color="#fff9ed" />
@@ -261,12 +277,13 @@ function ScannerHeader({
           {/* Floating badge: AI speed claim */}
           <View style={{
             position: "absolute", top: -10, right: -14,
-            backgroundColor: colors.gold, borderRadius: 999,
-            paddingHorizontal: 9, paddingVertical: 5,
+            backgroundColor: BUBBLE, borderRadius: 999,
+            borderWidth: 2, borderColor: INK,
+            paddingHorizontal: 10, paddingVertical: 5,
             transform: [{ rotate: "6deg" }],
-            shadowColor: "#000", shadowOpacity: 0.15, shadowRadius: 4, shadowOffset: { width: 0, height: 2 }, elevation: 3,
+            ...sticker(2),
           }}>
-            <Text style={{ fontSize: 9, fontFamily: "Inter_700Bold", color: colors.navy }}>✨ AI Movie Poster in 10s</Text>
+            <Text style={{ fontSize: 11, fontFamily: "Inter_700Bold", color: INK }}>✨ AI Movie Poster in 10s</Text>
           </View>
 
           {/* Floating pill: Christmas Edition — doubles as a shortcut into the festive flow */}
@@ -275,22 +292,23 @@ function ScannerHeader({
             activeOpacity={0.85}
             style={{
               position: "absolute", bottom: -10, left: -14,
-              backgroundColor: colors.navy, borderRadius: 999,
-              borderWidth: 1, borderColor: colors.gold,
-              paddingHorizontal: 9, paddingVertical: 5,
+              backgroundColor: TENNIS, borderRadius: 999,
+              borderWidth: 2, borderColor: INK,
+              paddingHorizontal: 10, paddingVertical: 5,
               transform: [{ rotate: "-5deg" }],
+              ...sticker(2),
             }}
           >
-            <Text style={{ fontSize: 9, fontFamily: "Inter_700Bold", color: "#fff9ed" }}>🎄 Christmas Edition</Text>
+            <Text style={{ fontSize: 11, fontFamily: "Inter_700Bold", color: INK }}>🎄 Christmas Edition</Text>
           </TouchableOpacity>
         </Animated.View>
 
         <Text style={{
-          fontSize: 23,
+          fontSize: 31,
           fontFamily: "Inter_700Bold",
-          color: colors.foreground,
-          letterSpacing: -0.4,
-          lineHeight: 28,
+          color: INK,
+          letterSpacing: -1,
+          lineHeight: 34,
           textAlign: "center",
         }}>
           Turn You & Your Dog Into a Movie Poster.
@@ -305,12 +323,12 @@ function ScannerHeader({
             onPress={onCreatePosterPress}
             activeOpacity={0.88}
             style={{
-              backgroundColor: colors.gold, borderRadius: 16,
-              paddingVertical: 16, alignItems: "center",
-              shadowColor: colors.gold, shadowOpacity: 0.35, shadowRadius: 12, shadowOffset: { width: 0, height: 4 },
+              backgroundColor: INK, borderRadius: 18,
+              paddingVertical: 17, alignItems: "center",
+              ...sticker(4, BUBBLE),
             }}
           >
-            <Text style={{ fontSize: 15, fontFamily: "Inter_700Bold", color: colors.navy }}>
+            <Text style={{ fontSize: 16, fontFamily: "Inter_700Bold", color: SUN }}>
               🎬 Create You + Your Dog Poster
             </Text>
           </TouchableOpacity>
@@ -318,11 +336,12 @@ function ScannerHeader({
             onPress={onScanPress}
             activeOpacity={0.85}
             style={{
-              backgroundColor: colors.card, borderWidth: 1.5, borderColor: colors.gold,
-              borderRadius: 16, paddingVertical: 15, alignItems: "center",
+              backgroundColor: "#fff9ed", borderWidth: 2.5, borderColor: INK,
+              borderRadius: 18, paddingVertical: 15, alignItems: "center",
+              ...sticker(4),
             }}
           >
-            <Text style={{ fontSize: 14, fontFamily: "Inter_700Bold", color: colors.foreground }}>
+            <Text style={{ fontSize: 15, fontFamily: "Inter_700Bold", color: INK }}>
               📸 Scan Your Dog (Breed, Vibe & Art)
             </Text>
           </TouchableOpacity>
@@ -331,29 +350,29 @@ function ScannerHeader({
 
       {/* ── Discovery grid ── */}
       <View style={{
-        backgroundColor: colors.card,
+        backgroundColor: "#fff9ed",
         borderRadius: 24,
-        borderWidth: 1,
-        borderColor: colors.border,
+        borderWidth: 2.5,
+        borderColor: INK,
         padding: 16,
-        gap: 12,
+        gap: 14,
+        ...sticker(4),
       }}>
         <Text style={{
-          fontSize: 11,
+          fontSize: 18,
           fontFamily: "Inter_700Bold",
-          color: colors.mutedForeground,
-          letterSpacing: 1.5,
-          textTransform: "uppercase",
+          color: INK,
+          letterSpacing: -0.3,
         }}>
           What you can discover
         </Text>
         <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
           {[
-            { emoji: "🐾", label: "Breeds" },
-            { emoji: "🧠", label: "Vibe" },
-            { emoji: "🎂", label: "Age" },
-            { emoji: "🧬", label: "History" },
-            { emoji: "🎨", label: "Art", isNew: true },
+            { emoji: "🐾", label: "Breeds", tint: SUN },
+            { emoji: "🧠", label: "Vibe", tint: BUBBLE },
+            { emoji: "🎂", label: "Age", tint: TENNIS },
+            { emoji: "🧬", label: "History", tint: SKY },
+            { emoji: "🎨", label: "Art", tint: SUN, isNew: true },
           ].map((item, i) => (
             <View key={i} style={{ alignItems: "center", flex: 1, gap: 6 }}>
               {item.isNew && (
@@ -361,26 +380,30 @@ function ScannerHeader({
                   position: "absolute",
                   top: -8,
                   right: 0,
-                  backgroundColor: colors.gold,
-                  borderRadius: 4,
-                  paddingHorizontal: 4,
-                  paddingVertical: 1,
+                  backgroundColor: INK,
+                  borderRadius: 5,
+                  paddingHorizontal: 5,
+                  paddingVertical: 2,
                   zIndex: 1,
                 }}>
-                  <Text style={{ fontSize: 7, fontFamily: "Inter_700Bold", color: colors.navy }}>NEW</Text>
+                  <Text style={{ fontSize: 8, fontFamily: "Inter_700Bold", color: SUN }}>NEW</Text>
                 </View>
               )}
               <View style={{
-                backgroundColor: colors.secondary,
-                borderRadius: 12,
-                padding: 8,
+                backgroundColor: item.tint,
+                borderRadius: 14,
+                borderWidth: 2,
+                borderColor: INK,
+                padding: 9,
+                transform: [{ rotate: i % 2 === 0 ? "-4deg" : "4deg" }],
+                ...sticker(2),
               }}>
-                <Text style={{ fontSize: 20 }}>{item.emoji}</Text>
+                <Text style={{ fontSize: 22 }}>{item.emoji}</Text>
               </View>
               <Text style={{
-                fontSize: 9,
-                fontFamily: "Inter_500Medium",
-                color: colors.mutedForeground,
+                fontSize: 11,
+                fontFamily: "Inter_700Bold",
+                color: INK,
                 textAlign: "center",
                 lineHeight: 12,
               }}>
@@ -498,7 +521,7 @@ function ScannerCard({
   const opacity = anim.interpolate({ inputRange: [0, 1], outputRange: [0, 1] });
   const isFeaturedGlow = def.featured && !owned;
   const glowShadowOpacity = pulse.interpolate({ inputRange: [0, 1], outputRange: [0.2, 0.55] });
-  const glowBorderColor = isFeaturedGlow ? def.color : (hovered ? def.color : "#ead9b8");
+  const glowBorderColor = isFeaturedGlow ? def.color : (hovered ? def.color : INK);
 
   return (
     <Animated.View style={{ transform: [{ translateY }, { scale }], opacity, width: CARD_WIDTH }}>
@@ -507,10 +530,11 @@ function ScannerCard({
           cardStyles.card,
           {
             borderColor: glowBorderColor,
-            borderWidth: isFeaturedGlow ? 1.5 : (hovered ? 1.5 : 1),
-            shadowColor: def.color,
-            shadowOpacity: isFeaturedGlow ? glowShadowOpacity : (hovered ? 0.25 : 0.08),
-            shadowRadius: isFeaturedGlow ? 24 : (hovered ? 20 : 8),
+            borderWidth: isFeaturedGlow ? 3 : 2.5,
+            shadowColor: isFeaturedGlow ? def.color : INK,
+            shadowOpacity: isFeaturedGlow ? glowShadowOpacity : 1,
+            shadowRadius: isFeaturedGlow ? 24 : 0,
+            shadowOffset: isFeaturedGlow ? { width: 0, height: 4 } : { width: 4, height: 5 },
           },
         ]}
       >
@@ -549,7 +573,7 @@ function ScannerCard({
         )}
 
         <View style={cardStyles.row}>
-          <View style={[cardStyles.iconWrap, { backgroundColor: def.color + "18" }]}>
+          <View style={[cardStyles.iconWrap, { backgroundColor: def.color + "40" }]}>
             <Ionicons name={def.icon as any} size={26} color={def.color} />
           </View>
           <View style={cardStyles.textWrap}>
@@ -585,11 +609,10 @@ function ScannerCard({
 const cardStyles = StyleSheet.create({
   card: {
     backgroundColor: "#fff9ed",
-    borderRadius: 18,
+    borderRadius: 22,
     padding: 16,
     gap: 10,
     position: "relative",
-    shadowOffset: { width: 0, height: 4 },
     elevation: 4,
   },
   premiumBadge: {
@@ -624,9 +647,9 @@ const cardStyles = StyleSheet.create({
   },
   freeBadgeText: { fontSize: 9, fontFamily: "Inter_700Bold", color: "#2e2013", letterSpacing: 0.3 },
   row: { flexDirection: "row", alignItems: "center", gap: 12 },
-  iconWrap: { width: 48, height: 48, borderRadius: 14, alignItems: "center", justifyContent: "center" },
+  iconWrap: { width: 50, height: 50, borderRadius: 16, borderWidth: 2, borderColor: "#2b1a10", alignItems: "center", justifyContent: "center" },
   textWrap: { flex: 1, gap: 2, paddingRight: 56 },
-  title: { fontSize: 16, fontFamily: "Inter_700Bold", color: "#3b2a1d", letterSpacing: -0.2 },
+  title: { fontSize: 18, fontFamily: "Inter_700Bold", color: "#2b1a10", letterSpacing: -0.4 },
   subtitle: { fontSize: 12, fontFamily: "Inter_500Medium", color: "#8a7259" },
   description: { fontSize: 13, fontFamily: "Inter_400Regular", color: "#8a7259", lineHeight: 18, marginTop: 2 },
 });
