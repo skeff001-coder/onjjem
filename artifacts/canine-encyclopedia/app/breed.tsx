@@ -89,9 +89,11 @@ async function trackShare(platform: string, breed: string) {
   } catch {}
 }
 
+const APP_STORE_SHARE_URL = "https://apps.apple.com/app/id6771118261?pt=128902508&ct=share&mt=8";
+
 function buildShareText(breed: string, dogName: string) {
   const name = dogName ? `${dogName} the` : "my";
-  return `🐾 Just found out ${name} ${breed} with What's Up Dog! — the ultimate dog encyclopedia.\n\nDiscover yours 👇\nhttps://onjjem.com\n\n#WhatsUpDog #DogEncyclopedia #${breed.replace(/\s+/g, "")}`;
+  return `🐾 Just found out ${name} ${breed} with What's Up Dog! — the ultimate dog encyclopedia.\n\nFind your dog's breed free 👇\n${APP_STORE_SHARE_URL}\n\n#WhatsUpDog #DogEncyclopedia #${breed.replace(/\s+/g, "")}`;
 }
 
 interface ShareStripProps {
@@ -115,10 +117,10 @@ function ShareStrip({ breed, dogName }: ShareStripProps) {
         if (canOpen) { await Linking.openURL(url); return; }
         await Linking.openURL(`https://wa.me/?text=${encoded}`);
       } else if (id === "facebook") {
-        const url = `fb://facewebmodal/f?href=${encodeURIComponent("https://onjjem.com")}`;
+        const url = `fb://facewebmodal/f?href=${encodeURIComponent(APP_STORE_SHARE_URL)}`;
         const canOpen = await Linking.canOpenURL(url);
         if (canOpen) { await Linking.openURL(url); return; }
-        await Linking.openURL(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent("https://onjjem.com")}&quote=${encoded}`);
+        await Linking.openURL(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(APP_STORE_SHARE_URL)}&quote=${encoded}`);
       } else if (id === "tiktok") {
         const canOpen = await Linking.canOpenURL("tiktok://");
         if (canOpen) {
@@ -134,7 +136,7 @@ function ShareStrip({ breed, dogName }: ShareStripProps) {
           await Linking.openURL(`https://www.instagram.com`);
         }
       } else {
-        await Share.share({ message: text, url: "https://onjjem.com" });
+        await Share.share({ message: text, url: APP_STORE_SHARE_URL });
       }
     } catch (e: any) {
       if (!e?.message?.includes("cancel")) {
@@ -161,7 +163,7 @@ function ShareStrip({ breed, dogName }: ShareStripProps) {
             activeOpacity={0.75}
           >
             <Text style={shareStyles.btnEmoji}>{s.emoji}</Text>
-            <Text style={[shareStyles.btnLabel, { color: s.color }]}>{s.label}</Text>
+            <Text style={[shareStyles.btnLabel, { color: s.color }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{s.label}</Text>
           </TouchableOpacity>
         ))}
       </View>
@@ -185,6 +187,7 @@ const shareStyles = StyleSheet.create({
   btn: {
     flex: 1,
     minWidth: 60,
+    paddingHorizontal: 4,
     alignItems: "center",
     justifyContent: "center",
     paddingVertical: 10,
@@ -248,7 +251,7 @@ function InnerVoiceCard({ breed, dogName }: { breed: string; dogName: string }) 
     await trackShare("inner_voice", breed);
     try {
       await Share.share({
-        message: `${result.emoji} ${dogName || "My dog"} the ${breed} is thinking:\n\n"${result.voice}"\n\nMood: ${result.mood}\n\nHear what YOUR dog is thinking 👇\nhttps://onjjem.com\n\n#WhatsUpDog #DogsInnerVoice`,
+        message: `${result.emoji} ${dogName || "My dog"} the ${breed} is thinking:\n\n"${result.voice}"\n\nMood: ${result.mood}\n\nHear what YOUR dog is thinking 👇\n${APP_STORE_SHARE_URL}\n\n#WhatsUpDog #DogsInnerVoice`,
       });
     } catch {}
   };
