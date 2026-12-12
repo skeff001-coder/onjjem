@@ -146,7 +146,7 @@ const FREE_UK_RATE = "shr_1U88e4LkpMwsJmFN2uGD9IvH";
 // card £6.60, mug 11oz £11.05, canvas A4 £11.05, adult sweatshirt £10.75, wrapping roll £6.90.
 // Flat £7.99 covers the extra over our normal free postage. Only listed SKUs with a confirmed Express quote.
 export const LATE_EXPRESS_PENCE = 799;
-const FREE_DELIVERY_ENDS = Date.parse("2026-12-12T23:59:59Z");
+const FREE_DELIVERY_ENDS = Date.parse("2026-12-12T15:55:00Z"); // Owen ended free Christmas delivery early, Sat 12 Dec afternoon
 const LATE_EXPRESS_RULES: [RegExp, string][] = [
   [/^XSWEAT-AD-/, "2026-12-14T23:59:59Z"],
   [/^mug-11oz$/, "2026-12-16T23:59:59Z"],
