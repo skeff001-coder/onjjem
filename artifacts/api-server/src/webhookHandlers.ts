@@ -1,5 +1,6 @@
 import { getUncachableStripeClient } from "./stripeClient";
 import { fulfilOrder, ensureFulfilmentTable } from "./fulfilment/prodigi";
+import { holdForPhoto } from "./fulfilment/photoLater";
 import { sendOrderConfirmation, sendAdminNotification, sendCartoonImage, sendGiftCardEmail, sendApronLoyaltyEmail, sendTapestryCreditEmail, sendCartRecovery, sendPrintableEmail } from "./email/mailer";
 import { getPrintable, PRINTABLES } from "./routes/printables";
 import { logger } from "./lib/logger";
@@ -421,6 +422,25 @@ async function handleCheckoutCompleted(sessionId: string): Promise<void> {
   const isExpress = (expressAmt === 699 || expressAmt === 799) &&
     String((addr?.["country"] as string | undefined) ?? "GB").toUpperCase() === "GB";
   if (isExpress) logger.info({ sessionId }, "Express delivery requested");
+
+  // Paid without a photo ("add your photo later"): hold the order and email them a link.
+  if (meta?.["photo_later"] === "true" && !photoBase64 && cartCount <= 1 && !calendarToken) {
+    await holdForPhoto({
+      sessionId,
+      paymentIntent: typeof paymentIntent === "string" ? paymentIntent : null,
+      sku,
+      productName,
+      email,
+      customerName,
+      shippingAddress,
+      amountPaid,
+      currency,
+      express: isExpress,
+      overnight: isOvernight,
+      page: meta?.["photo_page"] ?? "/",
+    });
+    return;
+  }
 
   await fulfilOrder({
     stripeSessionId: sessionId,

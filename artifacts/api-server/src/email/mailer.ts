@@ -1003,3 +1003,85 @@ export function giveawayConsolationEmail(data: { name: string; code: string; cou
     </td></tr>`;
   return { subject: "💛 You didn't win, but here's 15% off", html: baseTemplate("A thank-you code for entering our giveaway.", body) };
 }
+
+// ── "Buy now, add your photo later" (Dec 2026) ───────────────────────────────
+// kind: "link" right after paying, "reminder1" on day 2, "reminder2" on day 7,
+// "received" once the photo is in, "refunded" if no photo came by day 14.
+export async function sendPhotoLaterEmail(data: {
+  kind: "link" | "reminder1" | "reminder2" | "received" | "refunded";
+  customerEmail: string;
+  customerName?: string;
+  productName: string;
+  uploadUrl: string;
+  isUSD: boolean;
+  amountPaid?: number;
+}): Promise<void> {
+  const resend = getResend();
+  if (!resend) {
+    logger.warn("RESEND_API_KEY not set — skipping photo-later email");
+    return;
+  }
+  const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c] as string));
+  const first = (data.customerName || "").trim().split(/\s+/)[0];
+  const hi = first ? `Hi ${esc(first)},` : "Hi there,";
+  const item = esc(data.productName || "your gift");
+  const money = data.amountPaid ? `${data.isUSD ? "$" : "£"}${(data.amountPaid / 100).toFixed(2)}` : "";
+  const button = (label: string) => `
+      <p style="margin:28px 0;text-align:center">
+        <a href="${data.uploadUrl}" style="display:inline-block;background:${GOLD};color:#12100B;font-weight:700;padding:14px 28px;border-radius:8px;font-family:Arial,sans-serif">${label}</a>
+      </p>`;
+  const p = (t: string) => `<p style="font-size:15px;line-height:1.7;margin:0 0 16px">${t}</p>`;
+  const small = (t: string) => `<p style="font-size:13px;line-height:1.6;color:${MUTED};margin:0">${t}</p>`;
+  const head = (t: string) => `<p style="font-size:22px;color:${GOLD};margin:0 0 16px;font-weight:700">${t}</p>`;
+
+  let subject = "";
+  let pre = "";
+  let body = "";
+  if (data.kind === "link") {
+    subject = "Thank you! Now add your photo 📸";
+    pre = "Your order is paid. Add your photo and we'll start making it.";
+    body = head("Thank you, your order is paid 🎁") + p(hi) +
+      p(`Your <b>${item}</b> is reserved. The last step is your photo: tap the button, pick the photo you want, and we'll start making your gift straight away.`) +
+      button("Add my photo →") +
+      small("The sooner your photo arrives, the sooner your gift is made and posted. You can use this link on any phone or computer. Any questions? Just reply to this email.");
+  } else if (data.kind === "reminder1") {
+    subject = "Don't forget your photo 📸";
+    pre = "Your gift is waiting for your photo.";
+    body = head("Your gift is waiting for your photo 📸") + p(hi) +
+      p(`We're ready to make your <b>${item}</b>, we just need the photo you'd like on it. It only takes a minute.`) +
+      button("Add my photo →") +
+      small("Can't decide which photo? Bright, close-up photos print best. Just reply if you'd like a hand.");
+  } else if (data.kind === "reminder2") {
+    subject = "Last reminder: add your photo 📸";
+    pre = "Add your photo within 7 days or we'll refund you in full.";
+    body = head("Last reminder about your photo") + p(hi) +
+      p(`We still haven't got a photo for your <b>${item}</b>. Please add it in the next 7 days so we can make your gift.`) +
+      button("Add my photo →") +
+      small(`If no photo arrives within 7 days, we'll cancel the order and refund ${money || "your payment"} in full automatically. You don't need to do anything.`);
+  } else if (data.kind === "received") {
+    subject = "Got your photo! We're making your gift ✨";
+    pre = "Your photo is in and your gift is being made.";
+    body = head("Thank you, we've got your photo ✨") + p(hi) +
+      p(`Your <b>${item}</b> is now being made. ${data.isUSD ? "Most orders arrive within 4 to 10 business days." : "It's made in 1 to 3 working days, then 1 to 3 days in the post."} We'll email you when it's on its way.`) +
+      small("Any questions? Just reply to this email.");
+  } else {
+    subject = "Your ONJJEM order has been refunded";
+    pre = "We didn't receive a photo, so we've refunded you in full.";
+    body = head("We've refunded your order") + p(hi) +
+      p(`We didn't receive a photo for your <b>${item}</b> within 14 days, so we've cancelled the order and refunded ${money || "your payment"} in full. It usually shows on your card within 5 to 10 working days.`) +
+      small("Still want it? You're always welcome back at onjjem.com. Just reply to this email if anything's not right.");
+  }
+
+  const { error } = await resend.emails.send({ from: FROM(), to: data.customerEmail, subject, html: baseTemplate(pre, body) });
+  if (error) logger.error({ error, kind: data.kind }, "Photo-later email failed");
+  else logger.info({ to: data.customerEmail, kind: data.kind }, "Photo-later email sent");
+}
+
+export async function sendAdminText(subject: string, text: string): Promise<void> {
+  const resend = getResend();
+  const adminEmail = ADMIN();
+  if (!resend || !adminEmail) return;
+  const esc = (s: string) => s.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c] as string));
+  const { error } = await resend.emails.send({ from: FROM(), to: adminEmail, subject, html: `<pre style="font-family:Arial,sans-serif;font-size:14px;white-space:pre-wrap">${esc(text)}</pre>` });
+  if (error) logger.error({ error }, "Admin text email failed");
+}

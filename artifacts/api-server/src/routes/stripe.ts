@@ -13,6 +13,7 @@ import { sql } from "drizzle-orm";
 import { SHOP_SKU_PRICES } from "../shopPrices";
 import { US_SKU_PRICES, NO_BUNDLE_DISCOUNT, US_GIFT_CARDS } from "../usShop";
 import { PRODIGI_PRODUCTS } from "../fulfilment/prodigi";
+import { cleanPage } from "../fulfilment/photoLater";
 import { GoogleGenAI } from "@google/genai";
 import { cleanGiftNote } from "../giftVerses";
 
@@ -298,6 +299,8 @@ router.post("/stripe/checkout", async (req: Request, res: Response) => {
     international?: boolean;
     region?: string;
     cartoonFree?: boolean;
+    photoLater?: boolean; // pay now, add the photo afterwards from an emailed link
+    page?: string;        // the product page to come back to for the photo
     giveawayEmail?: string;
     giftNote?: unknown; // Jemz Platinum: to/from, recipient email, chosen verse, message
     giftCode?: string;  // a Jemz Platinum code used to pay for another gift card
@@ -429,6 +432,10 @@ router.post("/stripe/checkout", async (req: Request, res: Response) => {
       }
     }
 
+    // "Buy now, add your photo later": physical gifts only, never gift cards or printables.
+    const photoLater = !!body.photoLater && !body.photoBase64 && !isGiftCard && !body.sku.startsWith("printable-");
+    if (photoLater) { body.addCartoon = false; }
+
     // ── Store photo(s) + generate token ──────────────────────────────────────
     let photoToken: string | undefined;
     if (body.photoBase64) {
@@ -502,6 +509,7 @@ router.post("/stripe/checkout", async (req: Request, res: Response) => {
       metadata: {
         sku: body.sku,
         ...(photoToken ? { photo_token: photoToken } : {}),
+        ...(photoLater ? { photo_later: "true", photo_page: cleanPage(body.page) } : {}),
         ...(body.addCartoon ? { cartoon_addon: "true" } : {}),
         ...(body.recipient ? { recipient_json: JSON.stringify(body.recipient).slice(0, 490) } : {}),
         ...(giftNote ? { gift_json: JSON.stringify(giftNote).slice(0, 499) } : {}),
@@ -509,7 +517,7 @@ router.post("/stripe/checkout", async (req: Request, res: Response) => {
       },
       custom_text: {
         submit: {
-          message: isGiftCard ? "💳 Your Jemz Platinum gift card is emailed the moment you pay." : isUS ? US_CHECKOUT_NOTE : "Made to order in 1–3 working days, then 1–3 days in the post. Most orders arrive within a week.",
+          message: isGiftCard ? "💳 Your Jemz Platinum gift card is emailed the moment you pay." : photoLater ? "📸 After you pay, we'll email you a link to add your photo. We start making your gift as soon as it arrives." : isUS ? US_CHECKOUT_NOTE : "Made to order in 1–3 working days, then 1–3 days in the post. Most orders arrive within a week.",
         },
       },
     });

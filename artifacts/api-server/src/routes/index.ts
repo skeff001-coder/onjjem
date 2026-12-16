@@ -16,6 +16,7 @@ import xmasGiveawayRouter from "./xmasGiveaway";
 import jemziFindersRouter from "./jemziFinders";
 import doodlesRouter from "./doodles";
 import ownerReportRouter from "./ownerReport";
+import photoLaterRouter from "./photoLater";
 
 const router: IRouter = Router();
 router.use(healthRouter);
@@ -35,6 +36,7 @@ router.use(xmasGiveawayRouter);
 router.use(jemziFindersRouter);
 router.use(doodlesRouter);
 router.use(ownerReportRouter);
+router.use(photoLaterRouter);
 
 export default router;
 
