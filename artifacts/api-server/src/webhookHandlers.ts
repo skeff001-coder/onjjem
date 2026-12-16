@@ -1,7 +1,7 @@
 import { getUncachableStripeClient } from "./stripeClient";
 import { fulfilOrder, ensureFulfilmentTable } from "./fulfilment/prodigi";
 import { holdForPhoto } from "./fulfilment/photoLater";
-import { sendOrderConfirmation, sendAdminNotification, sendCartoonImage, sendGiftCardEmail, sendApronLoyaltyEmail, sendTapestryCreditEmail, sendCartRecovery, sendPrintableEmail } from "./email/mailer";
+import { sendOrderConfirmation, sendAdminNotification, sendCartoonImage, sendGiftCardEmail, sendApronLoyaltyEmail, sendTapestryCreditEmail, sendCartRecovery, sendPrintableEmail, sendFreeGiftCardEmail } from "./email/mailer";
 import { getPrintable, PRINTABLES } from "./routes/printables";
 import { logger } from "./lib/logger";
 import { cleanGiftNote, type GiftNote } from "./giftVerses";
@@ -423,6 +423,9 @@ async function handleCheckoutCompleted(sessionId: string): Promise<void> {
     String((addr?.["country"] as string | undefined) ?? "GB").toUpperCase() === "GB";
   if (isExpress) logger.info({ sessionId }, "Express delivery requested");
 
+  // Christmas offer: free £10 gift card for mug and wrapping paper orders.
+  await freeGiftCardOffer({ sessionId, currency, skus: [sku, ...extraItems.map((it) => it.sku)], amountPaid, email, customerName });
+
   // Paid without a photo ("add your photo later"): hold the order and email them a link.
   if (meta?.["photo_later"] === "true" && !photoBase64 && cartCount <= 1 && !calendarToken) {
     await holdForPhoto({
@@ -508,6 +511,32 @@ async function handleCheckoutCompleted(sessionId: string): Promise<void> {
         ]
       : []),
   ]);
+}
+
+// Christmas offer (UK only): any mug or wrapping paper order paid by Sun 20 Dec 2026
+// earns a free £10 gift card: one use, orders of £20+, valid to 31 March 2027.
+// Same code every time for the same order, so a retried webhook never makes two.
+const FREE_CARD_ENDS = Date.parse("2026-12-20T23:59:59Z");
+const FREE_CARD_EXPIRES = Math.floor(Date.parse("2027-03-31T22:59:59Z") / 1000);
+const FREE_CARD_SKU = /^(mug-11oz|mug-15oz|magic-mug|baby-reveal-mug|giftwrap-.+)$/;
+export async function freeGiftCardOffer(opts: { sessionId: string; currency: string; skus: string[]; amountPaid: number; email: string; customerName: string }): Promise<void> {
+  try {
+    if (Date.now() > FREE_CARD_ENDS) return;
+    if ((opts.currency || "gbp").toLowerCase() !== "gbp") return;
+    if (opts.amountPaid <= 0 || !opts.email) return;
+    if (!opts.skus.some((s) => FREE_CARD_SKU.test(s))) return;
+    const code = "GIFT10" + crypto.createHash("sha256").update("free10:" + opts.sessionId).digest("hex").slice(0, 6).toUpperCase();
+    const stripe = await getUncachableStripeClient();
+    const found = await stripe.promotionCodes.list({ code, limit: 1 });
+    if (found.data[0]) return; // already made and emailed
+    const coupon = await stripe.coupons.create({ amount_off: 1000, currency: "gbp", duration: "once", max_redemptions: 1, redeem_by: FREE_CARD_EXPIRES, name: "Free £10 gift card (Christmas offer)" });
+    const restrictions = { minimum_amount: 2000, minimum_amount_currency: "gbp" };
+    try { await stripe.promotionCodes.create({ coupon: coupon.id, code, max_redemptions: 1, expires_at: FREE_CARD_EXPIRES, restrictions } as any); }
+    catch { await stripe.promotionCodes.create({ promotion: { type: "coupon", coupon: coupon.id }, code, max_redemptions: 1, expires_at: FREE_CARD_EXPIRES, restrictions } as any); }
+    await sendFreeGiftCardEmail({ customerEmail: opts.email, customerName: opts.customerName === "Customer" ? "" : opts.customerName, code });
+  } catch (err) {
+    logger.warn({ err, sessionId: opts.sessionId }, "free gift card not sent");
+  }
 }
 
 // Christmas 2026: every order gets its own one-use £5 ($5) code for their NEXT order

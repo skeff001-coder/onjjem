@@ -1085,3 +1085,43 @@ export async function sendAdminText(subject: string, text: string): Promise<void
   const { error } = await resend.emails.send({ from: FROM(), to: adminEmail, subject, html: `<pre style="font-family:Arial,sans-serif;font-size:14px;white-space:pre-wrap">${esc(text)}</pre>` });
   if (error) logger.error({ error }, "Admin text email failed");
 }
+
+// Christmas offer: free £10 gift card (one use, orders of £20+, valid to 31 March 2027).
+export async function sendFreeGiftCardEmail(data: {
+  customerEmail: string;
+  customerName?: string;
+  code: string;
+}): Promise<void> {
+  const resend = getResend();
+  if (!resend) {
+    logger.warn("RESEND_API_KEY not set — skipping free gift card email");
+    return;
+  }
+  const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c] as string));
+  const first = (data.customerName || "").trim().split(/\s+/)[0];
+  const hi = first ? `Hi ${esc(first)},` : "Hi there,";
+  const code = esc(data.code);
+  const body = `
+      <p style="font-size:22px;color:${GOLD};margin:0 0 16px;font-weight:700">Your free £10 gift card 🎁</p>
+      <p style="font-size:15px;line-height:1.7;margin:0 0 16px">${hi}</p>
+      <p style="font-size:15px;line-height:1.7;margin:0 0 16px">Thank you for your order! As promised, here's your free £10 ONJJEM gift card. Keep it for yourself, or pass it on to someone as an extra little present.</p>
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0"
+        style="background:linear-gradient(135deg,#7a0016,#c8102e);border:2px solid ${GOLD};border-radius:12px;margin:8px 0 24px">
+        <tr><td style="padding:22px 24px;text-align:center">
+          <p style="font-size:13px;letter-spacing:.14em;color:#ffd66b;text-transform:uppercase;margin:0 0 8px">ONJJEM gift card</p>
+          <p style="font-size:30px;color:#fff;font-weight:800;margin:0 0 12px">£10</p>
+          <p style="display:inline-block;font-size:24px;letter-spacing:.12em;font-weight:800;color:#1a1a1a;background:#ffd66b;padding:10px 20px;border-radius:8px;margin:0 0 12px">${code}</p>
+          <p style="font-size:13px;color:#fff;margin:0;line-height:1.6">Enter this code at checkout on onjjem.com.<br>One use, on an order of £20 or more, until 31 March 2027.</p>
+        </td></tr>
+      </table>
+      <p style="font-size:13px;line-height:1.6;color:${MUTED};margin:0 0 24px">Your order confirmation comes in a separate email. Any questions? Just reply to this one.</p>
+      <p style="font-size:14px;line-height:1.7;margin:0">P.S. Want Santa's visit to feel real this year? Try our <a href="https://apps.apple.com/app/santas-alibi/id6839371911" style="color:${GOLD}">Santa's Alibi</a> app 🎅</p>`;
+  const { error } = await resend.emails.send({
+    from: FROM(),
+    to: data.customerEmail,
+    subject: "Your free £10 gift card 🎁",
+    html: baseTemplate("Here's your free £10 ONJJEM gift card. Thank you for your order!", body),
+  });
+  if (error) logger.error({ error }, "Free gift card email failed");
+  else logger.info({ to: data.customerEmail }, "Free gift card email sent");
+}
