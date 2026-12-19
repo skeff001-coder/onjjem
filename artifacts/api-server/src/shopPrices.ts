@@ -166,9 +166,9 @@ export const SHOP_SKU_PRICES = {
   "H-BLA-PBSWHITE": { name: "Custom Photo Fleece Blanket (Small 28x28\", White Backing)", pricePence: 4799 },
   "H-BLA-PBMPINK": { name: "Custom Photo Fleece Blanket (Medium 26x40\", Pastel Pink Backing)", pricePence: 4999 },
   "H-BLA-PBMWHITE": { name: "Custom Photo Fleece Blanket (Medium 26x40\", White Backing)", pricePence: 4999 },
-  "H-BLA-PBLWHITE": { name: "Custom Photo Fleece Blanket (Large 40x60\", White Backing)", pricePence: 5999 },
-  "H-BLA-PBLPINK": { name: "Custom Photo Fleece Blanket (Large 40x60\", Pastel Pink Backing)", pricePence: 5999 },
-  "H-BLA-MINK-LARGE": { name: "Custom Photo Fleece Blanket (Giant 150x127cm, White Reverse)", pricePence: 8599 },
+  "H-BLA-PBLWHITE": { name: "Custom Photo Fleece Blanket (Large 40x60\", White Backing)", pricePence: 5499 },
+  "H-BLA-PBLPINK": { name: "Custom Photo Fleece Blanket (Large 40x60\", Pastel Pink Backing)", pricePence: 5499 },
+  "H-BLA-MINK-LARGE": { name: "Custom Photo Fleece Blanket (Giant 150x127cm, White Reverse)", pricePence: 7999 },
 
   // ========================================
   // PRINTS (Prodigi)
