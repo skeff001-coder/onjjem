@@ -670,7 +670,7 @@ router.post("/stripe/cart-checkout", async (req: Request, res: Response) => {
     // 3 rolls of face wrapping paper (each with its own picture) = £39.99 (UK). Every full set of 3 is
     // priced at £13.33 a roll, and those rolls are left out of the bundle % so the two never stack.
     let rollDeal = false;
-    if (!isUS) {
+    if (false && !isUS) { // 3 rolls for £39.99 deal ended 19 Dec 2026
       const rollLines = (lineItems as any[]).filter((li) => li?.price_data?.product_data?.metadata?.sku === "giftwrap-roll2");
       for (let i = 0; i + 2 < rollLines.length; i += 3) {
         rollLines.slice(i, i + 3).forEach((li) => {
