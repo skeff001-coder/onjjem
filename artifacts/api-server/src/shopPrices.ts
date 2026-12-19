@@ -384,8 +384,8 @@ export const SHOP_SKU_PRICES = {
   // ========================================
 
   // Gift Tags
-  "pet-tag-bone": { name: "Photo Pet Tag (Bone Shape)", pricePence: 1199 },
-  "pet-tag-round": { name: "Photo Pet Tag (Round)", pricePence: 1199 },
+  "pet-tag-bone": { name: "Photo Pet Tag (Bone Shape)", pricePence: 1299 },
+  "pet-tag-round": { name: "Photo Pet Tag (Round)", pricePence: 1299 },
 
   // Patches
   "PATCH-ROUND": { name: "Custom Photo Patch (Round)", pricePence: 899 },
