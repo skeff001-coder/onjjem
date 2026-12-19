@@ -362,7 +362,7 @@ router.get("/giveaway-promo2", async (req: Request, res: Response) => {
 // One-click unsubscribe from offer emails.
 router.get("/unsubscribe", async (req: Request, res: Response) => {
   const email = String(req.query.e || "").toLowerCase().trim();
-  if (!email || String(req.query.t || "") !== unsubToken(email)) { res.status(400).send("This unsubscribe link isn't valid. Email hello@onjjem.com and we'll remove you."); return; }
+  if (!email || String(req.query.t || "") !== unsubToken(email)) { res.status(400).send("This unsubscribe link isn't valid. Email onjjemgifts@gmail.com and we'll remove you."); return; }
   try {
     await ensureTable();
     await db.execute(sql`UPDATE giveaway_entries SET marketing = FALSE WHERE LOWER(email) = ${email}`);
@@ -370,7 +370,7 @@ router.get("/unsubscribe", async (req: Request, res: Response) => {
     await db.execute(sql`DELETE FROM email_subscribers WHERE LOWER(email) = ${email}`);
     res.type("html").send(`<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><body style="font:17px system-ui;padding:30px;text-align:center"><h2>You're unsubscribed</h2><p>We won't send you any more offers. You're still in the giveaway draw.</p><p><a href="https://onjjem.com">onjjem.com</a></p></body>`);
   } catch (err) {
-    res.status(500).send("Something went wrong. Email hello@onjjem.com and we'll remove you.");
+    res.status(500).send("Something went wrong. Email onjjemgifts@gmail.com and we'll remove you.");
   }
 });
 

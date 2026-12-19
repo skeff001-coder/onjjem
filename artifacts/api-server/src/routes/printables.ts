@@ -96,16 +96,16 @@ router.get("/printable-download", async (req: Request, res: Response) => {
     if (s.payment_status !== "paid") { res.status(402).send("Payment not finished yet"); return; }
     const id = s.metadata?.printable_id;
     const p = id ? await ensurePrintable(id) : null;
-    if (!p || !p.image_b64) { res.status(404).send("File not found. Email hello@onjjem.com and we'll send it."); return; }
+    if (!p || !p.image_b64) { res.status(404).send("File not found. Email onjjemgifts@gmail.com and we'll send it."); return; }
     const xmas = req.query.which === "xmas";
     const data = xmas ? p.xmas_b64 : p.image_b64;
-    if (!data) { res.status(404).send("Not ready. Email hello@onjjem.com and we'll send it."); return; }
+    if (!data) { res.status(404).send("Not ready. Email onjjemgifts@gmail.com and we'll send it."); return; }
     res.set("Content-Type", "image/png").set("Cache-Control", "private, max-age=86400");
     if (req.query.dl) res.set("Content-Disposition", `attachment; filename="${xmas ? "christmas-colouring-page.png" : (PRINTABLES[p.product]?.file || "onjjem.png")}"`);
     res.send(Buffer.from(data, "base64"));
   } catch (err) {
     logger.error({ err: err instanceof Error ? err.message : String(err) }, "printable download failed");
-    res.status(500).send("Something went wrong drawing your page. Email hello@onjjem.com and we'll send it.");
+    res.status(500).send("Something went wrong drawing your page. Email onjjemgifts@gmail.com and we'll send it.");
   }
 });
 

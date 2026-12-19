@@ -390,7 +390,7 @@ router.post("/stripe/checkout", async (req: Request, res: Response) => {
       }
 
       if (!product) {
-        res.status(404).json({ error: "Product not found. Please contact hello@onjjem.com." });
+        res.status(404).json({ error: "Product not found. Please contact onjjemgifts@gmail.com." });
         return;
       }
 
@@ -401,7 +401,7 @@ router.post("/stripe/checkout", async (req: Request, res: Response) => {
       });
 
       if (!priceList.data[0]) {
-        res.status(404).json({ error: "Price not found. Please contact hello@onjjem.com." });
+        res.status(404).json({ error: "Price not found. Please contact onjjemgifts@gmail.com." });
         return;
       }
 

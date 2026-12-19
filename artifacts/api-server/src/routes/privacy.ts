@@ -224,7 +224,7 @@ router.get("/privacy", (_req, res) => {
       </p>
       <p>
         <strong style="color: var(--fg);">ONJJEM</strong><br />
-        <a href="mailto:hello@onjjem.com">hello@onjjem.com</a><br />
+        <a href="mailto:onjjemgifts@gmail.com">onjjemgifts@gmail.com</a><br />
         <a href="https://onjjem.com" target="_blank">onjjem.com</a>
       </p>
     </div>

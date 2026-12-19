@@ -92,7 +92,7 @@ function baseTemplate(preheader: string, body: string): string {
           &nbsp;·&nbsp;
           <a href="https://onjjem.com/support" style="color:${MUTED}">Support</a>
           &nbsp;·&nbsp;
-          <a href="mailto:hello@onjjem.com" style="color:${MUTED}">hello@onjjem.com</a>
+          <a href="mailto:onjjemgifts@gmail.com" style="color:${MUTED}">onjjemgifts@gmail.com</a>
         </p>
       </td></tr>
 
@@ -222,7 +222,7 @@ export async function sendOrderConfirmation(data: OrderConfirmationData): Promis
       <!-- CTA -->
       <table role="presentation" cellpadding="0" cellspacing="0">
         <tr><td style="background:${GOLD};border-radius:8px;padding:14px 28px">
-          <a href="mailto:hello@onjjem.com?subject=Order%20${data.stripeSessionId.slice(-12).toUpperCase()}"
+          <a href="mailto:onjjemgifts@gmail.com?subject=Order%20${data.stripeSessionId.slice(-12).toUpperCase()}"
             style="color:#12100B;font-size:14px;font-weight:700;letter-spacing:.04em;text-decoration:none">
             Questions? Contact Us
           </a>
@@ -496,7 +496,7 @@ export async function sendWelcomeEmail(toEmail: string, discountCode: string): P
       <p style="font-size:11px;color:${MUTED};margin:0">
         You're receiving this because you subscribed at onjjem.com.
         &nbsp;·&nbsp;
-        <a href="mailto:hello@onjjem.com?subject=Unsubscribe&body=Please%20remove%20me%20from%20your%20list" style="color:${MUTED}">Unsubscribe</a>
+        <a href="mailto:onjjemgifts@gmail.com?subject=Unsubscribe&body=Please%20remove%20me%20from%20your%20list" style="color:${MUTED}">Unsubscribe</a>
       </p>
     </td></tr>
   `;
@@ -999,7 +999,7 @@ export function giveawayConsolationEmail(data: { name: string; code: string; cou
       <table role="presentation" cellpadding="0" cellspacing="0" style="margin:18px auto 14px"><tr><td align="center" style="background:linear-gradient(135deg,#8B6200,#C9960C,#F5D78E,#C9960C);border-radius:50px;padding:2px">
         <a href="${shop}" style="display:inline-block;background:#12100B;border-radius:50px;padding:14px 34px;font-family:Georgia,serif;font-size:16px;font-weight:700;color:#F5D78E;text-decoration:none">Use my 15% off ✨</a></td></tr></table>
       <p style="font-size:15px;color:${TEXT};line-height:1.7;margin:18px 0 6px">🎄 <b>Another chance to win:</b> our FREE Christmas giveaway is open now. Win a cartoon blanket of your family or pet, and everyone who adds a photo gets a free Christmas cartoon. <a href="https://onjjem.com/christmas-giveaway" style="color:#F5D78E">Enter here</a>.</p>
-      <p style="font-size:12px;color:${MUTED};line-height:1.6;margin:14px 0 0">You're getting this because you said yes to offers when you entered our giveaway. <a href="mailto:hello@onjjem.com?subject=Unsubscribe" style="color:${MUTED}">Unsubscribe</a>.</p>
+      <p style="font-size:12px;color:${MUTED};line-height:1.6;margin:14px 0 0">You're getting this because you said yes to offers when you entered our giveaway. <a href="mailto:onjjemgifts@gmail.com?subject=Unsubscribe" style="color:${MUTED}">Unsubscribe</a>.</p>
     </td></tr>`;
   return { subject: "💛 You didn't win, but here's 15% off", html: baseTemplate("A thank-you code for entering our giveaway.", body) };
 }
