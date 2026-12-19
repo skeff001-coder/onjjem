@@ -438,9 +438,12 @@ router.post("/stripe/checkout", async (req: Request, res: Response) => {
 
     // ── Store photo(s) + generate token ──────────────────────────────────────
     let photoToken: string | undefined;
+    let photoStored: Promise<void> = Promise.resolve();
     if (body.photoBase64) {
       photoToken = crypto.randomBytes(16).toString("hex");
-      await storePhoto(photoToken, body.photoBase64, cartoonBase64);
+      // Saved while Stripe builds the checkout page; both finish before we reply.
+      photoStored = storePhoto(photoToken, body.photoBase64, cartoonBase64);
+      photoStored.catch(() => {}); // handled by the await below
     }
 
     // ── Build line items (always include product; add cartoon if paid) ───────
@@ -522,6 +525,7 @@ router.post("/stripe/checkout", async (req: Request, res: Response) => {
       },
     });
 
+    await photoStored;
     res.json({ url: session.url });
   } catch (err) {
     const msg = err instanceof Error ? err.message : "Unknown error";
