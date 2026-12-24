@@ -1,5 +1,7 @@
 import { CartoonCarousel, CARTOON_SAMPLES } from './components/CartoonCarousel';
 import { IS_US, SITE, MUG_URL, cartoonIsFree } from "@/lib/region";
+import { ACCENT, INK, LINE, MUTED, SOFT, WHITE } from "@/constants/theme";
+import { Pic } from "@/components/Pic";
 import React, { useState, useEffect, useCallback } from "react";
 import {
   View,
@@ -13,6 +15,7 @@ import {
   FlatList,
   Linking,
   Dimensions,
+  StatusBar,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -174,6 +177,7 @@ export default function CartoonScreen() {
 
   return (
     <View style={s.root}>
+      <StatusBar barStyle="dark-content" />
       <ScrollView
         contentContainerStyle={s.scroll}
         showsVerticalScrollIndicator={false}
@@ -182,26 +186,20 @@ export default function CartoonScreen() {
           onPress={() => (phase === "picking" || phase === "paywall" ? setPhase("idle") : router.back())}
           style={s.backBtn}
         >
-          <Ionicons name="chevron-back" size={22} color="#F5EDD8" />
+          <Ionicons name="chevron-back" size={24} color={INK} />
         </TouchableOpacity>
 
         <View style={s.hero}>
-          <View style={s.goldLine} />
           <Text style={s.title}>Cartoon-ify</Text>
           <Text style={s.subtitle}>
-            Turn any photo into a vibrant, animated-movie-style illustration
+            Turn any photo into a bright, animated-movie style cartoon
           </Text>
-          <View style={s.goldLine} />
         </View>
 
         {phase === "idle" && (
           <View style={s.startCard}>
-            <Image
-              source={{ uri: "https://onjjem.com/products/cartoonify-preview.jpeg" }}
-              style={s.previewImage}
-              resizeMode="contain"
-            />
-            <Text style={s.startTitle}>Turn any photo into a cartoon</Text>
+            <Pic file="cartoon.jpg" local={require("@/assets/images/tiles/cartoon.jpg")} style={s.previewImage} label="A child and a puppy drawn as a cartoon" />
+            <Text style={s.startTitle}>See your photo as a cartoon</Text>
             <Text style={s.freeNote}>Animated-movie style · Vivid colour · Ready in seconds</Text>
             <TouchableOpacity onPress={checkAccessThenPick} style={s.primaryBtn}>
               <Text style={s.primaryBtnText}>Get Started</Text>
@@ -211,7 +209,7 @@ export default function CartoonScreen() {
 
         {phase === "paywall" && (
           <View style={s.startCard}>
-            <Ionicons name="sparkles" size={40} color="#C9960C" />
+            <Ionicons name="sparkles" size={40} color={ACCENT} />
             <Text style={s.startTitle}>Cartoon Fun!</Text>
             <Text style={s.paywallSubtitle}>
               See a free preview of your photo as a cartoon before you decide — love it? {cartoonIsFree() ? "Add it to any gift FREE." : "Add the full version to any gift for just £1.99."}
@@ -231,7 +229,7 @@ export default function CartoonScreen() {
               onPress={() => WebBrowser.openBrowserAsync(MUG_URL)}
               style={s.websiteCtaButton}
             >
-              <Ionicons name="color-wand-outline" size={20} color="#0F0D09" />
+              <Ionicons name="color-wand-outline" size={20} color={WHITE} />
               <Text style={s.websiteCtaText}>Go to Online Creation Studio →</Text>
             </TouchableOpacity>
 
@@ -243,7 +241,7 @@ export default function CartoonScreen() {
 
         {phase === "permission-denied" && (
           <View style={s.startCard}>
-            <Ionicons name="lock-closed-outline" size={40} color="#e05252" />
+            <Ionicons name="lock-closed-outline" size={40} color={ACCENT} />
             <Text style={s.errorText}>{errorMsg}</Text>
             <TouchableOpacity onPress={openSettings} style={s.primaryBtn}>
               <Text style={s.primaryBtnText}>Open Settings</Text>
@@ -256,7 +254,7 @@ export default function CartoonScreen() {
             <Text style={s.pickerTitle}>Choose a photo</Text>
             {loadingAssets ? (
               <View style={s.loaderWrap}>
-                <ActivityIndicator color="#C9960C" size="large" />
+                <ActivityIndicator color={ACCENT} size="large" />
               </View>
             ) : assets.length === 0 ? (
               <Text style={s.emptyText}>No photos found on this device.</Text>
@@ -285,7 +283,7 @@ export default function CartoonScreen() {
           <View style={s.previewCard}>
             <Image source={{ uri: photoUri }} style={s.previewImg} resizeMode="cover" />
             <View style={s.loadingRow}>
-              <ActivityIndicator color="#C9960C" />
+              <ActivityIndicator color={ACCENT} />
               <Text style={s.loadingText}>Creating your cartoon...</Text>
             </View>
           </View>
@@ -293,7 +291,7 @@ export default function CartoonScreen() {
 
         {phase === "error" && (
           <View style={s.startCard}>
-            <Ionicons name="alert-circle-outline" size={40} color="#e05252" />
+            <Ionicons name="alert-circle-outline" size={40} color={ACCENT} />
             <Text style={s.errorText}>{errorMsg}</Text>
             <TouchableOpacity onPress={reset} style={s.primaryBtn}>
               <Text style={s.primaryBtnText}>Try Again</Text>
@@ -307,7 +305,7 @@ export default function CartoonScreen() {
             <Text style={s.resultLabel}>✨ Here's your cartoon!</Text>
 
             <TouchableOpacity onPress={openShop} style={s.printBtn}>
-              <Ionicons name="print-outline" size={18} color="#0F0D09" />
+              <Ionicons name="print-outline" size={18} color={WHITE} />
               <Text style={s.printBtnText}>Get This Printed at ONJJEM</Text>
             </TouchableOpacity>
             <Text style={s.printNote}>
@@ -324,55 +322,54 @@ export default function CartoonScreen() {
 }
 
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: "#0F0D09" },
+  root: { flex: 1, backgroundColor: WHITE },
   scroll: { paddingHorizontal: 20, paddingTop: 60, paddingBottom: 60 },
   backBtn: { marginBottom: 8, width: 40, height: 40, alignItems: "center", justifyContent: "center" },
   hero: { alignItems: "center", marginBottom: 28 },
-  goldLine: { width: 48, height: 1, backgroundColor: "#C9960C", opacity: 0.5, marginVertical: 10 },
-  title: { fontSize: 32, fontFamily: "PlayfairDisplay_900Black", color: "#F5EDD8", letterSpacing: 1 },
-  subtitle: { fontSize: 14, color: "rgba(245,237,216,0.65)", textAlign: "center", marginTop: 4, paddingHorizontal: 20 },
+  title: { fontSize: 30, fontFamily: "Inter_700Bold", color: INK, letterSpacing: -0.4 },
+  subtitle: { fontSize: 15.5, lineHeight: 22, fontFamily: "Inter_400Regular", color: MUTED, textAlign: "center", marginTop: 6, paddingHorizontal: 20 },
   startCard: {
     alignItems: "center",
-    backgroundColor: "rgba(201,150,12,0.06)",
+    backgroundColor: WHITE,
     borderWidth: 1,
-    borderColor: "rgba(201,150,12,0.25)",
-    borderRadius: 20,
-    padding: 32,
+    borderColor: LINE,
+    borderRadius: 18,
+    padding: 18,
     gap: 16,
   },
-  startTitle: { fontSize: 17, fontFamily: "Inter_600SemiBold", color: "#F5EDD8", textAlign: "center" },
-  freeNote: { fontSize: 13, color: "#C9960C", fontFamily: "Inter_600SemiBold" },
-  paywallSubtitle: { fontSize: 14, color: "rgba(245,237,216,0.8)", textAlign: "center" },
-  notice: { fontSize: 13, color: "rgba(245,237,216,0.6)", textAlign: "center", marginTop: 4, paddingHorizontal: 8 },
+  startTitle: { fontSize: 17, fontFamily: "Inter_600SemiBold", color: INK, textAlign: "center" },
+  freeNote: { fontSize: 13, color: ACCENT, fontFamily: "Inter_600SemiBold" },
+  paywallSubtitle: { fontSize: 14, color: MUTED, textAlign: "center" },
+  notice: { fontSize: 13, color: MUTED, textAlign: "center", marginTop: 4, paddingHorizontal: 8 },
   sampleLabel: {
     fontSize: 12,
     fontFamily: "Inter_600SemiBold",
-    color: "#C9960C",
+    color: ACCENT,
     textAlign: "center",
     marginTop: 8,
     letterSpacing: 0.3,
   },
   sampleCaption: {
     fontSize: 13,
-    color: "rgba(245,237,216,0.75)",
+    color: MUTED,
     textAlign: "center",
     lineHeight: 19,
     paddingHorizontal: 8,
   },
   previewImage: {
     width: "100%",
-    height: 280,
-    borderRadius: 16,
+    height: Math.round((SCREEN_WIDTH - 78) * 1.32),
+    borderRadius: 14,
     marginBottom: 4,
-    backgroundColor: "#1A1206",
+    backgroundColor: SOFT,
   },
-  errorText: { fontSize: 14, color: "rgba(245,237,216,0.8)", textAlign: "center" },
-  primaryBtn: { backgroundColor: "#C9960C", borderRadius: 999, paddingVertical: 14, paddingHorizontal: 32, width: "100%" },
-  primaryBtnText: { color: "#0F0D09", fontFamily: "Inter_700Bold", fontSize: 15, textAlign: "center" },
+  errorText: { fontSize: 14, color: MUTED, textAlign: "center" },
+  primaryBtn: { backgroundColor: ACCENT, borderRadius: 12, paddingVertical: 16, paddingHorizontal: 32, width: "100%" },
+  primaryBtnText: { color: WHITE, fontFamily: "Inter_700Bold", fontSize: 15, textAlign: "center" },
   websiteCtaButton: {
-    backgroundColor: "#C9960C",
-    borderRadius: 999,
-    paddingVertical: 14,
+    backgroundColor: ACCENT,
+    borderRadius: 12,
+    paddingVertical: 16,
     paddingHorizontal: 24,
     width: "100%",
     flexDirection: "row",
@@ -381,58 +378,58 @@ const s = StyleSheet.create({
     gap: 8,
     marginTop: 8,
   },
-  websiteCtaText: { color: "#0F0D09", fontFamily: "Inter_700Bold", fontSize: 15, textAlign: "center" },
+  websiteCtaText: { color: WHITE, fontFamily: "Inter_700Bold", fontSize: 15, textAlign: "center" },
   secondaryBtn: { marginTop: 4, paddingVertical: 10, width: "100%" },
-  secondaryBtnText: { color: "rgba(245,237,216,0.6)", fontFamily: "Inter_600SemiBold", fontSize: 13, textAlign: "center" },
+  secondaryBtnText: { color: MUTED, fontFamily: "Inter_600SemiBold", fontSize: 13, textAlign: "center" },
   
   optionsContainer: {
     width: "100%",
     gap: 12,
   },
   optionButton: {
-    backgroundColor: "rgba(201,150,12,0.1)",
+    backgroundColor: "#FDF0F2",
     borderWidth: 1.5,
-    borderColor: "#C9960C",
+    borderColor: ACCENT,
     borderRadius: 12,
     padding: 16,
     alignItems: "center",
     justifyContent: "center",
   },
   recommendedButton: {
-    backgroundColor: "rgba(201,150,12,0.15)",
+    backgroundColor: "#FDF0F2",
     borderWidth: 2,
-    borderColor: "#C9960C",
+    borderColor: ACCENT,
   },
   recommendedBadge: {
     position: "absolute",
     top: -8,
-    backgroundColor: "#C9960C",
+    backgroundColor: ACCENT,
     paddingHorizontal: 12,
     paddingVertical: 4,
     borderRadius: 6,
   },
   recommendedText: {
-    color: "#0F0D09",
+    color: WHITE,
     fontSize: 10,
     fontFamily: "Inter_700Bold",
   },
   optionTitle: {
-    color: "#F5EDD8",
+    color: INK,
     fontFamily: "Inter_600SemiBold",
     fontSize: 16,
     marginTop: 8,
   },
   optionPrice: {
-    color: "#C9960C",
+    color: ACCENT,
     fontFamily: "Inter_700Bold",
     fontSize: 18,
     marginTop: 4,
   },
   
-  pickerTitle: { fontSize: 16, fontFamily: "Inter_600SemiBold", color: "#F5EDD8", marginBottom: 12 },
+  pickerTitle: { fontSize: 16, fontFamily: "Inter_600SemiBold", color: INK, marginBottom: 12 },
   loaderWrap: { paddingVertical: 60, alignItems: "center" },
-  emptyText: { color: "rgba(245,237,216,0.6)", textAlign: "center", paddingVertical: 40 },
-  previewCard: { borderRadius: 20, overflow: "hidden", backgroundColor: "rgba(255,255,255,0.03)" },
+  emptyText: { color: MUTED, textAlign: "center", paddingVertical: 40 },
+  previewCard: { borderRadius: 20, overflow: "hidden", backgroundColor: SOFT },
   previewImg: { width: "100%", height: 320, opacity: 0.5 },
   loadingRow: {
     position: "absolute",
@@ -441,21 +438,21 @@ const s = StyleSheet.create({
     justifyContent: "center",
     gap: 12,
   },
-  loadingText: { color: "#F5EDD8", fontFamily: "Inter_600SemiBold", fontSize: 14 },
+  loadingText: { color: INK, fontFamily: "Inter_600SemiBold", fontSize: 14 },
   resultCard: { alignItems: "center", gap: 14 },
   resultImg: { width: "100%", height: 340, borderRadius: 20 },
-  resultLabel: { fontSize: 16, fontFamily: "Inter_600SemiBold", color: "#F5EDD8" },
+  resultLabel: { fontSize: 16, fontFamily: "Inter_600SemiBold", color: INK },
   printBtn: {
     flexDirection: "row",
     alignItems: "center",
     gap: 8,
-    backgroundColor: "#C9960C",
-    borderRadius: 999,
-    paddingVertical: 14,
+    backgroundColor: ACCENT,
+    borderRadius: 12,
+    paddingVertical: 16,
     paddingHorizontal: 28,
     marginTop: 8,
   },
-  printBtnText: { color: "#0F0D09", fontFamily: "Inter_700Bold", fontSize: 15 },
-  printNote: { fontSize: 12, color: "rgba(245,237,216,0.55)", textAlign: "center", paddingHorizontal: 30 },
+  printBtnText: { color: WHITE, fontFamily: "Inter_700Bold", fontSize: 15 },
+  printNote: { fontSize: 12, color: MUTED, textAlign: "center", paddingHorizontal: 30 },
 });
 

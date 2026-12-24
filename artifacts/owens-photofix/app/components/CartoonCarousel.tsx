@@ -41,7 +41,7 @@ export const CartoonCarousel: React.FC<CartoonCarouselProps> = ({
   const currentSample = samples[currentIndex];
 
   return (
-    <View style={{ alignItems: 'center', gap: 16 }}>
+    <View style={{ width: '100%', alignItems: 'center', gap: 16 }}>
       {/* Main Image Container */}
       <View
         style={{
@@ -121,7 +121,7 @@ export const CartoonCarousel: React.FC<CartoonCarouselProps> = ({
               width: index === currentIndex ? 24 : 8,
               height: 8,
               borderRadius: 4,
-              backgroundColor: index === currentIndex ? '#E6C673' : '#e0e0e0',
+              backgroundColor: index === currentIndex ? '#D6304A' : '#e0e0e0',
             }}
           />
         ))}

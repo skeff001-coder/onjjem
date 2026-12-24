@@ -13,7 +13,7 @@ Turn a favourite photo into a gift: canvases, blankets, mugs, cushions and wrapp
 photo mug,canvas,blanket,cushion,jigsaw,pet,dog,cartoon,wrapping paper,birthday,custom,poster
 
 ## What's New in this version
-A fresh home screen for every occasion, not just Christmas. Find canvases, posters, blankets, cushions, face wrapping paper, mugs, jigsaws and pet tags in one place, or send a gift e-card by email. Free UK delivery on every gift.
+A bright new look to match our website. Every gift now has its own picture, so it's quicker to find what you want. New in the app: phone cases, home and kitchen gifts, and cards and stationery. Free UK delivery on every gift.
 
 ## Description
 Your photo, on a gift they will love. ONJJEM is a UK family business that makes personalised gifts with your photos.
@@ -25,7 +25,7 @@ WRAPPING PAPER WITH THEIR FACE ON
 Wrap their present in the face of someone they love, on a 2 metre roll.
 
 MORE PERSONAL GIFTS
-Blankets, cushions, magic reveal mugs, jigsaws, playing cards, hoodies, tattoos, pet tags and more. Every gift is made to order with your photo.
+Phone cases, blankets, cushions, magic reveal mugs, jigsaws, playing cards, hoodies, tattoos, pet tags and more. Every gift is made to order with your photo.
 
 GIFT E-CARDS
 Not sure what to choose? Send a gift e-card by email and let them pick their own photo gift.
@@ -40,8 +40,8 @@ WHY ONJJEM
 - A UK family business
 
 ## Screenshot captions (in this order)
-1. Turn their favourite photo into a gift
-2. Popular gifts, swipe to browse
-3. Browse all gifts in one place
+1. Personalised gifts from your photos
+2. Every gift in one place
+3. Pour in a hot drink, their photo appears
 4. Turn any photo into a cartoon
-5. Real reviews from real customers
+5. Gift e-cards, sent by email
