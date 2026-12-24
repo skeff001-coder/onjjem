@@ -4,31 +4,34 @@
 ONJJEM: Personalised Gifts
 
 ## Subtitle (30 max)
-Christmas Photo Gifts
+Photo Gifts, Made Personal
 
-## Promotional text (170 max)
-Order by 12 December for Christmas delivery. Put your family, dog or baby on a Christmas jumper, wrapping paper, cushions and more. Free UK delivery.
+## Promotional text (170 max, can be changed any time without a new version)
+Turn a favourite photo into a gift: canvases, blankets, mugs, cushions and wrapping paper with their face on. Free UK delivery. Gift e-cards are emailed straight away.
 
 ## Keywords (100 max)
-personalised gifts,photo gifts,christmas jumper,photo mug,cartoon,custom,wrapping paper,cushion
+photo mug,canvas,blanket,cushion,jigsaw,pet,dog,cartoon,wrapping paper,birthday,custom,poster
 
 ## What's New in this version
-A fresh new look for Christmas. See our Christmas jumpers, wrapping paper and cushions on the home screen, swipe through customer reviews, and see how many days are left to order for Christmas. Free UK delivery on every order.
+A fresh home screen for every occasion, not just Christmas. Find canvases, posters, blankets, cushions, face wrapping paper, mugs, jigsaws and pet tags in one place, or send a gift e-card by email. Free UK delivery on every gift.
 
 ## Description
 Your photo, on a gift they will love. ONJJEM is a UK family business that makes personalised gifts with your photos.
 
-CHRISTMAS JUMPERS
-Put your family, your dog or your baby on a Christmas jumper. Any photo, any design, made to order.
+GALLERY CANVASES AND POSTERS
+Turn a favourite photo into wall art, from posters to gallery canvases and peel-and-stick wall murals.
 
-WRAPPING PAPER WITH YOUR FACES ON
-Wrap presents in the faces of the people you love. Choose one sheet, three sheets or a 2 metre roll.
+WRAPPING PAPER WITH THEIR FACE ON
+Wrap their present in the face of someone they love, on a 2 metre roll.
 
 MORE PERSONAL GIFTS
-Cushions, magic reveal mugs, wall art, cards, baubles, jigsaws and more. Every gift is made to order with your photo.
+Blankets, cushions, magic reveal mugs, jigsaws, playing cards, hoodies, tattoos, pet tags and more. Every gift is made to order with your photo.
+
+GIFT E-CARDS
+Not sure what to choose? Send a gift e-card by email and let them pick their own photo gift.
 
 CARTOON-IFY
-Turn any photo into a vibrant animated illustration. Free to try this Christmas.
+Turn any photo into a vibrant animated illustration, with a free preview first.
 
 WHY ONJJEM
 - See your design before you pay
@@ -36,11 +39,9 @@ WHY ONJJEM
 - Secure checkout
 - A UK family business
 
-Order by 12 December for Christmas delivery.
-
-## Screenshot captions (in this order, using your iPhone screenshots)
-1. Your family on a Christmas jumper
-2. Christmas gift ideas, swipe to browse
-3. Turn any photo into a cartoon
-4. Real reviews from real customers
-5. Free UK delivery. Order by 12 December
+## Screenshot captions (in this order)
+1. Turn their favourite photo into a gift
+2. Popular gifts, swipe to browse
+3. Browse all gifts in one place
+4. Turn any photo into a cartoon
+5. Real reviews from real customers

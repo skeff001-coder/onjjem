@@ -31,32 +31,24 @@ import { router } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 
 import { BrandHeader } from "@/components/BrandHeader";
-import { IS_US, SITE, SHOP_TILES, MUG_URL, DEALS_URL, DELIVERY_URL } from "@/lib/region";
+import { IS_US, SITE, SHOP_TILES, MUG_URL, APP_IMG, DELIVERY_URL } from "@/lib/region";
 
 const { width: SCREEN_W } = Dimensions.get("window");
 
 const TILES = SHOP_TILES;
 
-// Real customer reviews only (same as onjjem.com).
+// Real customer reviews only. Keep in step with reviews-strip.js on onjjem.com.
 const REVIEWS = [
-  { name: "Worz", product: "Christmas gifts", text: "Very professional, fast and friendly. Good communication, would recommend to anyone. Very happy with all my purchases." },
-  { name: "C. Murphy", product: "Magic Reveal mug", text: "My Yorkshire terrier on the Magic mug is class in the cartoon style. Kids love it!" },
-  { name: "W Taylor", product: "Cartoon prints", text: "My cartoon style prints of my kids arrived in just 3 days, and the colours look brilliant. Will definitely buy again! Thanks ONJJEM" },
-  { name: "Niamh", product: "Colour-changing mug", text: "Love the mug I ordered. Such a cute design and the heat-activated effect works perfectly. Really happy with it!" },
+  { name: "Louise", product: "Blanket and wrapping paper", text: "Easy to order from, fast delivery and great quality." },
+  { name: "Worz", product: "Personalised gifts", text: "Very professional, fast and friendly. Would recommend to anyone." },
+  { name: "Lee Jones", product: "Personalised gift", text: "Brilliant product... & well worth the money." },
 ];
 
-const SHOWN_REVIEWS = IS_US ? REVIEWS.filter(r => !/magic|colour-changing/i.test(r.product)) : REVIEWS;
-
-// Seasonal banner that changes by itself, so the app never shows an out-of-date offer.
+// The line at the very top. It names no offers or order-by dates, so it can't go out of date.
 function seasonBanner() {
   const now = new Date();
   const m = now.getMonth(), d = now.getDate();
-  if (IS_US) {
-    if (m === 10 || (m === 11 && d <= 10)) return { title: "HOLIDAY GIFTS", icon: "gift-outline", text: "Personalized gifts made with your photo · order early for the holidays" };
-    return { title: "GIFT IDEAS", icon: "gift-outline", text: "Personalized photo gifts for every occasion" };
-  }
-  if (m === 10) return { title: "BLACK FRIDAY", icon: "pricetag-outline", text: "15% off + a FREE £5 gift card with every order · ends 30 Nov" };
-  if (m === 11 && d <= 12) return { title: "CHRISTMAS GIFTS", icon: "gift-outline", text: "Order by 12 December for Christmas delivery" };
+  if (IS_US) return { title: "GIFT IDEAS", icon: "gift-outline", text: "Personalized photo gifts for every occasion" };
   if (m === 1 && d <= 14) return { title: "VALENTINE'S DAY", icon: "heart-outline", text: "Personalised gifts for someone special" };
   return { title: "GIFT IDEAS", icon: "gift-outline", text: "Personalised photo gifts for every occasion" };
 }
@@ -64,42 +56,32 @@ function seasonBanner() {
 const CARD_W = Math.min(190, SCREEN_W * 0.5);
 const REVIEW_W = Math.min(290, SCREEN_W - 70);
 
+// No prices here: they change on the website and would go out of date in the app.
 const FAVOURITES = IS_US
   ? [
-      { name: "Christmas Jumpers", sub: "Your photo on a sweatshirt", img: "christmas-sweatshirt-hero-photo.jpg", path: "shop-christmas" },
-      { name: "Gift Wrap", sub: "Wrap it in their face", img: "giftwrap-hero.jpg", path: "shop-christmas" },
-      { name: "Cushions", sub: "Cosy and personal", img: "cushion-mockup.jpg", path: "shop-home" },
-      { name: "Christmas Cards", sub: "Your family on the card", img: "christmas-card-hero.jpg", path: "shop-christmas" },
+      { name: "Photo Mugs", sub: "Your pet or family on a mug", img: "us-mug.jpg", path: "mug" },
+      { name: "Tapestries & Bedspreads", sub: "Your photo, made big", img: "us-bedspread.jpg", path: "shop-tapestries" },
+      { name: "Prints & Posters", sub: "Photo or cartoon", img: "us-poster.jpg", path: "shop-prints" },
+      { name: "Golf & Pickleball", sub: "Their face on every ball", img: "us-golf.jpg", path: "shop-sports" },
     ]
   : [
-      { name: "Christmas Jumpers", sub: "Family, dog or baby · £29.99", img: "christmas-sweatshirt-hero-photo.jpg", path: "christmas-sweatshirt" },
-      { name: "Photo Tattoos", sub: "Stocking filler · from £6.99", img: "tattoo-hero.jpg", path: "frames-gifts.html" },
-      { name: "Gift Wrap", sub: "Wrap it in their face", img: "giftwrap-hero.jpg", path: "giftwrap" },
-      { name: "Magic Reveal Mug", sub: "Your photo appears with hot water", img: "magic-mug-hero.jpg", path: "mug" },
-      { name: "Playing Cards", sub: "Your photo on every card · £15.99", img: "playing-cards-hero.jpg", path: "playing-cards" },
-      { name: "Cushions", sub: "Cosy and personal", img: "cushion-mockup.jpg", path: "cushions" },
-      { name: "Christmas Cards", sub: "Your family on the card", img: "christmas-card-hero.jpg", path: "cards" },
-      { name: "Photo Baubles", sub: "Your dog on the tree", img: "bauble-hero.jpg", path: "bauble" },
-      { name: "Photo Jigsaw", sub: "From £20.99", img: "jigsaw-hero.jpg", path: "jemzsaw" },
+      { name: "Gallery Canvases", sub: "Your photo as wall art", img: "canvas.jpg", path: "canvas" },
+      { name: "Face Wrapping Paper", sub: "Wrap it in their face", img: "giftwrap.jpg", path: "giftwrap" },
+      { name: "Magic Reveal Mug", sub: "Your photo appears with hot water", img: "magic-mug.jpg", path: "mug" },
+      { name: "Photo Cushions", sub: "Cosy and personal", img: "cushion.jpg", path: "cushions" },
+      { name: "Photo Blankets", sub: "Snuggle up in a memory", img: "blanket.jpg", path: "blanket" },
+      { name: "Pet Tags", sub: "Their name or photo", img: "pet-tags.jpg", path: "pet-tag" },
+      { name: "Photo Jigsaw", sub: "Piece your photo together", img: "jigsaw.jpg", path: "jemzsaw" },
+      { name: "Playing Cards", sub: "Your photo on every card", img: "playing-cards.jpg", path: "playing-cards" },
+      { name: "Gift E-Cards", sub: "Emailed straight away", img: "gift-card.jpg", path: "gift-cards" },
     ];
-
-// Days left to order for Christmas (UK cut-off 12 December). Null outside the window.
-function daysLeftToOrder(): number | null {
-  if (IS_US) return null;
-  const now = new Date();
-  const end = new Date(now.getFullYear(), 11, 12, 23, 59, 59);
-  const d = Math.ceil((end.getTime() - now.getTime()) / 86400000);
-  return d >= 1 && d <= 30 && now.getMonth() === 11 ? d : null;
-}
 
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
   const openShop = () => WebBrowser.openBrowserAsync(SITE);
   const openUrl = (u: string) => WebBrowser.openBrowserAsync(u);
   const banner = seasonBanner();
-  const left = daysLeftToOrder();
   const base = IS_US ? "https://onjjem.com/us/" : "https://onjjem.com/";
-  const jumperUrl = IS_US ? "https://onjjem.com/us/shop-christmas" : "https://onjjem.com/christmas-sweatshirt";
 
   return (
     <View style={s.root}>
@@ -107,25 +89,24 @@ export default function HomeScreen() {
         contentContainerStyle={[s.scroll, { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 40 }]}
         showsVerticalScrollIndicator={false}
       >
-        <TouchableOpacity style={s.offerBar} onPress={() => openUrl(DEALS_URL)} activeOpacity={0.85}>
+        <TouchableOpacity style={s.offerBar} onPress={openShop} activeOpacity={0.85}>
           <Text style={s.offerBarText}>
             <Text style={s.offerBarStrong}>{banner.title}</Text> · {banner.text}
-            {left !== null ? `  ·  ${left} ${left === 1 ? "day" : "days"} left` : ""}
           </Text>
         </TouchableOpacity>
 
         <BrandHeader />
 
-        {/* Big Christmas hero */}
-        <TouchableOpacity style={s.hero} onPress={() => openUrl(jumperUrl)} activeOpacity={0.92}>
-          <Image source={{ uri: SITE + "christmas-sweatshirt-hero-photo.jpg" }} style={s.heroImg} resizeMode="cover" />
+        {/* Big picture at the top */}
+        <TouchableOpacity style={s.hero} onPress={openShop} activeOpacity={0.92}>
+          <Image source={{ uri: APP_IMG + "hero.jpg" }} style={s.heroImg} resizeMode="cover" />
           <LinearGradient colors={["rgba(0,0,0,0)", "rgba(10,8,4,0.82)", "rgba(10,8,4,0.97)"]} locations={[0, 0.45, 1]} style={s.heroFade} />
           <View style={s.heroText}>
-            <Text style={s.heroKicker}>CHRISTMAS JUMPERS</Text>
-            <Text style={s.heroTitle}>Your family on a sweatshirt</Text>
-            <Text style={s.heroSub}>Any photo, any design · made to order{IS_US ? "" : " · £29.99 delivered"}</Text>
+            <Text style={s.heroKicker}>PHOTO & PET GIFTS</Text>
+            <Text style={s.heroTitle}>Turn their {IS_US ? "favorite" : "favourite"} photo into an unforgettable gift</Text>
+            <Text style={s.heroSub}>See it before you pay{IS_US ? "" : " · Free UK delivery"}</Text>
             <View style={s.heroBtn}>
-              <Text style={s.heroBtnText}>Create yours</Text>
+              <Text style={s.heroBtnText}>Shop gifts</Text>
               <Ionicons name="arrow-forward" size={16} color="#0A0804" />
             </View>
           </View>
@@ -147,11 +128,11 @@ export default function HomeScreen() {
         </View>
 
         {/* Swipeable picture row */}
-        <Text style={s.sectionTitle}>Christmas gift ideas</Text>
+        <Text style={s.sectionTitle}>Popular gifts</Text>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.rail} snapToInterval={CARD_W + 12} decelerationRate="fast">
           {FAVOURITES.map((f, i) => (
             <TouchableOpacity key={i} style={s.railCard} onPress={() => openUrl(base + f.path)} activeOpacity={0.88}>
-              <Image source={{ uri: SITE + f.img }} style={s.railImg} resizeMode="cover" />
+              <Image source={{ uri: APP_IMG + f.img }} style={s.railImg} resizeMode="cover" />
               <View style={s.railBody}>
                 <Text style={s.railName} numberOfLines={1}>{f.name}</Text>
                 <Text style={s.railSub} numberOfLines={1}>{f.sub}</Text>
@@ -198,7 +179,7 @@ export default function HomeScreen() {
 
         <Text style={s.sectionTitle}>What our customers say</Text>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.rail} snapToInterval={REVIEW_W + 12} decelerationRate="fast">
-          {SHOWN_REVIEWS.map((r, i) => (
+          {REVIEWS.map((r, i) => (
             <View key={i} style={s.reviewCard}>
               <View style={s.reviewStarsRow}>
                 {[1, 2, 3, 4, 5].map(n => (

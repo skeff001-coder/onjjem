@@ -214,7 +214,7 @@ export default function CartoonScreen() {
             <Ionicons name="sparkles" size={40} color="#C9960C" />
             <Text style={s.startTitle}>Cartoon Fun!</Text>
             <Text style={s.paywallSubtitle}>
-              See a free preview of your photo as a cartoon before you decide — love it? {cartoonIsFree() ? "Add it to any gift FREE" + (IS_US ? "." : " until Christmas.") : "Add the full version to any gift for just £1.99."}
+              See a free preview of your photo as a cartoon before you decide — love it? {cartoonIsFree() ? "Add it to any gift FREE." : "Add the full version to any gift for just £1.99."}
             </Text>
 
             <Text style={s.sampleLabel}>Example results — this is what yours could look like</Text>
