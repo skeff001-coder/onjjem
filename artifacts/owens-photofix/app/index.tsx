@@ -1,156 +1,181 @@
-import React from "react";
-import { Dimensions, Linking, ScrollView, StatusBar, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import React, { useRef, useState } from "react";
+import { Linking, Pressable, ScrollView, StatusBar, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
+import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 
 import { BrandHeader } from "@/components/BrandHeader";
 import { Pic } from "@/components/Pic";
-import { ACCENT, GREEN, INK, LINE, MUTED, SOFT, WHITE } from "@/constants/theme";
-import { DELIVERY_URL, GIFT_CARD_URL, IS_US, MUG_URL, SHOP_TILES, SITE } from "@/lib/region";
+import { Pill } from "@/components/Pill";
+import { ACCENT, F, GREEN, GROW, GROW_HEAD, GROW_NAME, INK, LINE, MUTED, PAPER, SAND, SOFT, STAR, WHITE } from "@/constants/theme";
+import { useHome } from "@/lib/home";
+import { DELIVERY_URL, EMAIL, PRIVACY_URL } from "@/lib/region";
 
-const SCREEN_W = Dimensions.get("window").width;
-const PAD = 18;
-const GAP = 12;
-const TILE_W = Math.floor((SCREEN_W - PAD * 2 - GAP) / 2);
-const WIDE_W = TILE_W * 2 + GAP;
-const REVIEW_W = Math.min(290, SCREEN_W - 70);
+const PAD = 20;
+const GAP = 14;
 
-// Real customer reviews only. Keep in step with the reviews on onjjem.com.
-const REVIEWS = [
-  { name: "Louise", product: "Blanket and wrapping paper", text: "Easy to order from, fast delivery and great quality." },
-  { name: "Worz", product: "Personalised gifts", text: "Very professional, fast and friendly. Would recommend to anyone." },
-  { name: "Lee Jones", product: "Personalised gift", text: "Brilliant product... & well worth the money." },
-];
+const FOLLOW = [
+  { name: "Instagram", icon: "logo-instagram", url: "https://www.instagram.com/onjjemgifts" },
+  { name: "TikTok", icon: "logo-tiktok", url: "https://www.tiktok.com/@onjjem123" },
+  { name: "Pinterest", icon: "logo-pinterest", url: "https://uk.pinterest.com/onjjem" },
+] as const;
 
-const TICKS = IS_US
-  ? ["Delivered across the USA", "See it before you pay", "Secure checkout"]
-  : ["Free UK delivery", "See it before you pay", "Secure checkout"];
+const open = (u: string) => WebBrowser.openBrowserAsync(u, { controlsColor: ACCENT });
 
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
-  const openUrl = (u: string) => WebBrowser.openBrowserAsync(u);
-  const openShop = () => openUrl(SITE);
+  const { width: w, height: h } = useWindowDimensions();
+  const home = useHome();
+  const page = useRef<ScrollView>(null);
+  const sheet = useRef(0);
+  const gifts = useRef(0);
+  const [moved, setMoved] = useState(false);
+
+  const tile = Math.floor((w - PAD * 2 - GAP) / 2);
+  const inner = w - PAD * 2;
+  const heroH = Math.round(Math.min(w * 1.04, h * 0.53));
+  const k = inner / 362;
+  const starH = Math.round(inner * 1.6);
+  // Sized to the phone, so the headline always sits on two full lines.
+  const big = Math.min(34, Math.floor(inner / 12.1));
+  const review = Math.min(300, w - 84);
+
+  const toGifts = () => page.current?.scrollTo({ y: sheet.current + gifts.current + 14, animated: true });
 
   return (
     <View style={s.root}>
       <StatusBar barStyle="dark-content" />
+      <BrandHeader line={moved} />
+
       <ScrollView
-        contentContainerStyle={[s.scroll, { paddingTop: insets.top + 10, paddingBottom: insets.bottom + 36 }]}
+        ref={page}
         showsVerticalScrollIndicator={false}
+        scrollEventThrottle={32}
+        onScroll={(e) => {
+          const m = e.nativeEvent.contentOffset.y > 6;
+          if (m !== moved) setMoved(m);
+        }}
       >
-        <BrandHeader />
-
-        <TouchableOpacity onPress={openShop} activeOpacity={0.92}>
-          {IS_US ? (
-            <Pic file="us-hero.jpg" local={require("@/assets/images/tiles/us-hero.jpg")} style={s.heroImg} />
-          ) : (
-            <Pic file="hero.jpg" local={require("@/assets/images/tiles/hero.jpg")} style={s.heroImg} />
-          )}
-        </TouchableOpacity>
-
-        <View style={{ gap: 6 }}>
-          <Text style={s.heroTitle}>Turn their {IS_US ? "favorite" : "favourite"} photo into an unforgettable gift</Text>
-          <Text style={s.heroSub}>
-            {IS_US
-              ? "Mugs, blankets, tapestries and wall art with your own photo, made to order."
-              : "Cartoon pet portraits, face wrapping paper and magic reveal mugs, made to order in the UK."}
-          </Text>
-        </View>
-
-        <View style={{ gap: 10 }}>
-          <TouchableOpacity style={s.btn} onPress={openShop} activeOpacity={0.85} accessibilityRole="button">
-            <Text style={s.btnText}>Shop gifts</Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={s.btnLine} onPress={() => openUrl(GIFT_CARD_URL)} activeOpacity={0.8} accessibilityRole="button">
-            <Text style={s.btnLineText}>Send a gift e-card</Text>
-          </TouchableOpacity>
-        </View>
-
-        <View style={s.ticks}>
-          {TICKS.map((t) => (
-            <View key={t} style={s.tick}>
-              <Ionicons name="checkmark" size={16} color={GREEN} />
-              <Text style={s.tickText}>{t}</Text>
-            </View>
-          ))}
-        </View>
-
-        <TouchableOpacity style={s.cartoonCard} onPress={() => router.push("/cartoon")} activeOpacity={0.88} accessibilityRole="button">
-          <Pic file="cartoon-face.jpg" local={require("@/assets/images/tiles/cartoon-face.jpg")} style={s.cartoonImg} />
-          <View style={{ flex: 1, gap: 3 }}>
-            <Text style={s.cartoonTitle}>Try Cartoon-ify ✨</Text>
-            <Text style={s.cartoonSub}>Turn any photo into a bright, animated-movie style cartoon</Text>
-          </View>
-          <Ionicons name="chevron-forward" size={20} color={ACCENT} />
-        </TouchableOpacity>
-
-        <View style={{ gap: 4, marginTop: 6 }}>
-          <Text style={s.sectionTitle}>Shop by gift</Text>
-          <Text style={s.sectionSub}>Pick a gift, upload a photo and see it before you pay.</Text>
-        </View>
-        <View style={s.grid}>
-          {SHOP_TILES.map((t) => (
-            <TouchableOpacity key={t.name} style={[s.card, t.wide && s.cardWide]} onPress={() => openUrl(t.url)} activeOpacity={0.85} accessibilityRole="button">
-              <Pic file={t.img} local={t.local} style={t.wide ? s.cardImgWide : s.cardImg} />
-              <Text style={s.cardName} numberOfLines={2}>{t.name}</Text>
-            </TouchableOpacity>
-          ))}
-        </View>
-
-        {!IS_US && (
-          <TouchableOpacity style={s.mugFeature} onPress={() => openUrl(MUG_URL)} activeOpacity={0.9}>
-            <Pic file="magic-mug.jpg" local={require("@/assets/images/tiles/magic-mug.jpg")} style={s.mugImg} />
-            <View style={s.mugBody}>
-              <Text style={s.mugLabel}>OUR BESTSELLER</Text>
-              <Text style={s.mugTitle}>The Magic Reveal Mug</Text>
-              <Text style={s.mugDesc}>It starts black. Pour in a hot drink and your photo appears ✨</Text>
-              <View style={[s.btn, { marginTop: 8 }]}>
-                <Text style={s.btnText}>Make my magic mug</Text>
-              </View>
-            </View>
-          </TouchableOpacity>
+        {home.notice && (
+          <Pressable style={s.notice} disabled={!home.notice.url} onPress={() => home.notice?.url && open(home.notice.url)}>
+            <Text maxFontSizeMultiplier={GROW} style={s.noticeText}>{home.notice.text}</Text>
+          </Pressable>
         )}
 
-        <Text style={[s.sectionTitle, { marginTop: 6 }]}>What our customers say</Text>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.rail} snapToInterval={REVIEW_W + GAP} decelerationRate="fast">
-          {REVIEWS.map((r) => (
-            <View key={r.name} style={s.reviewCard}>
-              <View style={s.reviewStarsRow}>
-                {[1, 2, 3, 4, 5].map((n) => (
-                  <Ionicons key={n} name="star" size={14} color="#C77700" />
-                ))}
-              </View>
-              <Text style={s.reviewText} numberOfLines={6}>“{r.text}”</Text>
-              <Text style={s.reviewName}>{r.name} · {r.product}</Text>
-            </View>
-          ))}
-        </ScrollView>
+        {/* On a short phone the wall is trimmed at the top, never the gifts on the table */}
+        <Pressable onPress={toGifts} accessible={false} style={{ height: heroH, overflow: "hidden", justifyContent: "flex-end", backgroundColor: SOFT }}>
+          <Pic file={home.hero.img} style={{ width: w, height: Math.round(w * 1.054) }} label="A family photo on a canvas, a mug and presents" />
+        </Pressable>
 
-        <View style={s.deliveryBox}>
-          <Ionicons name="cube-outline" size={26} color={GREEN} />
-          <View style={{ flex: 1 }}>
-            <Text style={s.deliveryTitle}>{IS_US ? "US Delivery" : "Free UK Delivery"}</Text>
-            <Text style={s.deliverySub}>
-              {IS_US ? "Delivery across the USA. Every gift is made to order with your photo." : "Free delivery to your door. Every gift is made to order with your photo."}
-            </Text>
+        <View style={s.sheet} onLayout={(e) => { sheet.current = e.nativeEvent.layout.y; }}>
+          <Text maxFontSizeMultiplier={1} style={[s.h1, { fontSize: big, lineHeight: Math.round(big * 1.2) }]} accessibilityRole="header">{home.hero.title}</Text>
+          <Text maxFontSizeMultiplier={GROW_HEAD} style={s.lead}>{home.hero.text}</Text>
+
+          <View style={{ gap: 12, marginTop: 22 }}>
+            <Pill text="Choose a gift" onPress={toGifts} />
+            <Pill plain icon="color-wand-outline" text="Cartoon my photo" onPress={() => router.push("/cartoon")} />
           </View>
+
+          <View style={s.points}>
+            {home.points.map((p) => (
+              <View key={p.text} style={s.point}>
+                <Ionicons name={p.icon as any} size={23} color={GREEN} />
+                <Text maxFontSizeMultiplier={1.15} style={s.pointText}>{p.text}</Text>
+              </View>
+            ))}
+          </View>
+
+          {/* The cartoon, the thing nobody else does this well */}
+          <Pressable onPress={() => router.push("/cartoon")} accessibilityRole="button" accessibilityLabel={home.cartoon.button} style={[s.star, { height: starH }]}>
+            <Pic file="cartoon-star.jpg" style={s.fill} />
+            <Text maxFontSizeMultiplier={1.1} style={s.starTitle}>{home.cartoon.title}</Text>
+            <View style={[s.polaroid, { top: 86 * k }]}>
+              <Pic file="cartoon-photo.jpg" style={{ width: 104 * k, height: 78 * k, backgroundColor: SOFT }} />
+              <Text maxFontSizeMultiplier={1} style={s.polaroidText}>The real photo</Text>
+            </View>
+            <LinearGradient colors={["rgba(60,30,12,0)", "rgba(60,30,12,0.42)"]} style={s.starFade} pointerEvents="none" />
+            <View style={s.starBtn}>
+              <Pill plain icon="color-wand-outline" text={home.cartoon.button} note={home.cartoon.note} onPress={() => router.push("/cartoon")} />
+            </View>
+          </Pressable>
+
+          <View onLayout={(e) => { gifts.current = e.nativeEvent.layout.y; }}>
+            <Text maxFontSizeMultiplier={GROW_HEAD} style={s.h2} accessibilityRole="header">Shop by gift</Text>
+            <Text maxFontSizeMultiplier={GROW} style={s.sub}>See it before you pay.</Text>
+          </View>
+          <View style={s.grid}>
+            {home.tiles.map((t) => (
+              <Pressable
+                key={t.name}
+                onPress={() => open(t.url)}
+                accessibilityRole="button"
+                accessibilityLabel={t.from ? `${t.name}, ${t.from}` : t.name}
+                style={({ pressed }) => [{ width: tile }, pressed && { opacity: 0.8 }]}
+              >
+                <Pic file={t.img} style={{ width: tile, height: tile, borderRadius: 20, backgroundColor: SOFT }} />
+                <Text maxFontSizeMultiplier={GROW_NAME} style={s.tileName}>{t.name}</Text>
+                {!!t.from && <Text maxFontSizeMultiplier={GROW_NAME} style={s.tileFrom}>{t.from}</Text>}
+              </Pressable>
+            ))}
+          </View>
+
+          {home.feature && (
+            <Pressable onPress={() => open(home.feature!.url)} accessibilityRole="button" style={s.feature}>
+              <Pic file={home.feature.img} style={{ width: "100%", height: Math.round(inner * 0.69), backgroundColor: SOFT }} label="The mug cold, warming up and hot, with the photo appearing" />
+              <View style={s.featureBody}>
+                {!!home.feature.label && <Text maxFontSizeMultiplier={GROW} style={s.label}>{home.feature.label}</Text>}
+                <Text maxFontSizeMultiplier={GROW_HEAD} style={s.h3}>{home.feature.title}</Text>
+                <Text maxFontSizeMultiplier={GROW} style={s.featureText}>{home.feature.text}</Text>
+                {!!home.feature.price && <Text maxFontSizeMultiplier={GROW} style={s.price}>{home.feature.price}</Text>}
+                <View style={{ marginTop: 14 }}>
+                  <Pill text={home.feature.button} onPress={() => open(home.feature!.url)} />
+                </View>
+              </View>
+            </Pressable>
+          )}
+
+          {home.gift && (
+            <Pressable onPress={() => open(home.gift!.url)} accessibilityRole="button" style={({ pressed }) => [s.gift, pressed && { opacity: 0.85 }]}>
+              <Pic file={home.gift.img} style={s.giftImg} />
+              <View style={{ flex: 1, gap: 3 }}>
+                <Text maxFontSizeMultiplier={GROW_NAME} style={s.giftTitle}>{home.gift.title}</Text>
+                <Text maxFontSizeMultiplier={GROW} style={s.giftText}>{home.gift.text}</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={20} color={ACCENT} />
+            </Pressable>
+          )}
+
+          <Text maxFontSizeMultiplier={GROW_HEAD} style={[s.h2, { marginTop: 40, marginBottom: 14 }]} accessibilityRole="header">What customers say</Text>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -PAD }} contentContainerStyle={{ paddingHorizontal: PAD, gap: GAP }} snapToInterval={review + GAP} decelerationRate="fast">
+            {home.reviews.map((r) => (
+              <View key={r.name} style={[s.review, { width: review }]}>
+                <View style={{ flexDirection: "row", gap: 3 }} accessible accessibilityLabel="5 stars">
+                  {[1, 2, 3, 4, 5].map((n) => <Ionicons key={n} name="star" size={15} color={STAR} />)}
+                </View>
+                <Text maxFontSizeMultiplier={GROW} style={s.reviewText}>“{r.text}”</Text>
+                <Text maxFontSizeMultiplier={GROW} style={s.reviewName}>{r.name} · {r.bought}</Text>
+              </View>
+            ))}
+          </ScrollView>
         </View>
 
-        <TouchableOpacity style={s.btn} onPress={openShop} activeOpacity={0.85} accessibilityRole="button">
-          <Ionicons name="camera-outline" size={20} color={WHITE} />
-          <Text style={s.btnText}>Upload your photo and create</Text>
-        </TouchableOpacity>
-
-        <View style={s.footer}>
-          <Text style={s.footerSub}>ONJJEM · Personalised gifts, made to order by a UK family business</Text>
-          <View style={s.footerLinks}>
-            <TouchableOpacity onPress={() => Linking.openURL(DELIVERY_URL)}><Text style={s.footerLinkText}>Delivery</Text></TouchableOpacity>
-            <Text style={s.footerDot}>·</Text>
-            <TouchableOpacity onPress={() => Linking.openURL("https://onjjem.com/terms")}><Text style={s.footerLinkText}>Terms</Text></TouchableOpacity>
-            <Text style={s.footerDot}>·</Text>
-            <TouchableOpacity onPress={() => Linking.openURL("https://skeff001-coder.github.io/PRIVACY-POLICY-FOR-ONJJEM/")}><Text style={s.footerLinkText}>Privacy</Text></TouchableOpacity>
+        <View style={[s.footer, { paddingBottom: insets.bottom + 26 }]}>
+          <Text maxFontSizeMultiplier={GROW_HEAD} style={s.footTitle}>{"Capture the moment.\nTreasure the gift."}</Text>
+          <Text maxFontSizeMultiplier={GROW_NAME} style={s.footText}>A UK family business. Every gift is made to order from your own photo.</Text>
+          <View style={s.follow}>
+            {FOLLOW.map((f) => (
+              <Pressable key={f.name} onPress={() => Linking.openURL(f.url)} accessibilityRole="link" accessibilityLabel={`ONJJEM on ${f.name}`} style={({ pressed }) => [s.followBtn, pressed && { opacity: 0.7 }]}>
+                <Ionicons name={f.icon} size={22} color={WHITE} />
+              </Pressable>
+            ))}
+          </View>
+          <View style={s.links}>
+            <Pressable hitSlop={6} onPress={() => open(DELIVERY_URL)}><Text maxFontSizeMultiplier={GROW} style={s.link}>Delivery</Text></Pressable>
+            <Pressable hitSlop={6} onPress={() => Linking.openURL("mailto:" + EMAIL)}><Text maxFontSizeMultiplier={GROW} style={s.link}>Contact us</Text></Pressable>
+            <Pressable hitSlop={6} onPress={() => open("https://onjjem.com/terms")}><Text maxFontSizeMultiplier={GROW} style={s.link}>Terms</Text></Pressable>
+            <Pressable hitSlop={6} onPress={() => open(PRIVACY_URL)}><Text maxFontSizeMultiplier={GROW} style={s.link}>Privacy</Text></Pressable>
           </View>
         </View>
       </ScrollView>
@@ -158,58 +183,58 @@ export default function HomeScreen() {
   );
 }
 
+const card = { shadowColor: "#5A4632", shadowOpacity: 0.1, shadowRadius: 18, shadowOffset: { width: 0, height: 8 } };
+
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: WHITE },
-  scroll: { paddingHorizontal: PAD, gap: 16 },
+  root: { flex: 1, backgroundColor: PAPER },
 
-  heroImg: { width: SCREEN_W - PAD * 2, height: Math.round((SCREEN_W - PAD * 2) * 0.6), borderRadius: 16, backgroundColor: SOFT },
-  heroTitle: { fontSize: 27, lineHeight: 33, letterSpacing: -0.4, color: INK, fontFamily: "Inter_700Bold" },
-  heroSub: { fontSize: 15, lineHeight: 22, color: "#3C4043", fontFamily: "Inter_400Regular" },
+  notice: { backgroundColor: INK, minHeight: 40, paddingHorizontal: PAD, paddingVertical: 9, alignItems: "center", justifyContent: "center" },
+  noticeText: { color: WHITE, fontSize: 14.5, lineHeight: 20, fontFamily: F.medium, textAlign: "center" },
 
-  btn: { backgroundColor: ACCENT, borderRadius: 12, minHeight: 52, paddingHorizontal: 20, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 9 },
-  btnText: { color: WHITE, fontSize: 16, fontFamily: "Inter_600SemiBold" },
-  btnLine: { backgroundColor: WHITE, borderWidth: 1, borderColor: "#D6D3CF", borderRadius: 12, minHeight: 52, alignItems: "center", justifyContent: "center" },
-  btnLineText: { color: INK, fontSize: 16, fontFamily: "Inter_600SemiBold" },
+  sheet: { marginTop: -26, backgroundColor: PAPER, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: PAD, paddingTop: 28, paddingBottom: 44 },
+  h1: { letterSpacing: -0.3, color: INK, fontFamily: F.head, textAlign: "center" },
+  lead: { fontSize: 17, lineHeight: 25, color: MUTED, fontFamily: F.text, textAlign: "center", marginTop: 11, paddingHorizontal: 4 },
 
-  ticks: { flexDirection: "row", flexWrap: "wrap", columnGap: 16, rowGap: 6 },
-  tick: { flexDirection: "row", alignItems: "center", gap: 5 },
-  tickText: { fontSize: 14, color: "#3C4043", fontFamily: "Inter_500Medium" },
+  points: { flexDirection: "row", marginTop: 24, gap: 8 },
+  point: { flex: 1, alignItems: "center", gap: 7 },
+  pointText: { fontSize: 13.5, lineHeight: 18, color: INK, fontFamily: F.medium, textAlign: "center", paddingHorizontal: 4 },
 
-  cartoonCard: { backgroundColor: "#FDF0F2", borderWidth: 1, borderColor: "#F6D5DB", borderRadius: 16, flexDirection: "row", alignItems: "center", gap: 14, padding: 12 },
-  cartoonImg: { width: 68, height: 68, borderRadius: 12, backgroundColor: SOFT },
-  cartoonTitle: { fontSize: 17, fontFamily: "Inter_700Bold", color: INK },
-  cartoonSub: { fontSize: 13.5, lineHeight: 19, color: "#3C4043", fontFamily: "Inter_400Regular" },
+  // Width and height are spelled out: without them a picture stored in the app shows at its full, zoomed-in size.
+  fill: { position: "absolute", left: 0, top: 0, width: "100%", height: "100%" },
+  star: { marginTop: 32, borderRadius: 24, overflow: "hidden", backgroundColor: "#F6E3A4" },
+  starTitle: { position: "absolute", left: 20, top: 20, fontSize: 32, lineHeight: 36, letterSpacing: -0.4, color: INK, fontFamily: F.head },
+  polaroid: { position: "absolute", right: 14, backgroundColor: WHITE, padding: 6, paddingBottom: 5, transform: [{ rotate: "4deg" }], shadowColor: "#3C1E0C", shadowOpacity: 0.28, shadowRadius: 10, shadowOffset: { width: 0, height: 5 } },
+  polaroidText: { fontSize: 11.5, lineHeight: 16, marginTop: 4, color: INK, fontFamily: F.medium, textAlign: "center" },
+  starFade: { position: "absolute", left: 0, right: 0, bottom: 0, height: 150 },
+  starBtn: { position: "absolute", left: 14, right: 14, bottom: 14 },
 
-  sectionTitle: { fontSize: 22, letterSpacing: -0.2, color: INK, fontFamily: "Inter_700Bold" },
-  sectionSub: { fontSize: 14.5, lineHeight: 20, color: MUTED, fontFamily: "Inter_400Regular" },
+  h2: { fontSize: 29, lineHeight: 35, letterSpacing: -0.3, color: INK, fontFamily: F.head, marginTop: 40 },
+  sub: { fontSize: 16, lineHeight: 23, color: MUTED, fontFamily: F.text, marginTop: 5 },
+  grid: { flexDirection: "row", flexWrap: "wrap", columnGap: GAP, rowGap: 22, marginTop: 18 },
+  tileName: { fontSize: 16.5, lineHeight: 22, color: INK, fontFamily: F.semi, marginTop: 10, paddingHorizontal: 2 },
+  tileFrom: { fontSize: 14.5, lineHeight: 20, color: MUTED, fontFamily: F.text, marginTop: 1, paddingHorizontal: 2 },
 
-  grid: { flexDirection: "row", flexWrap: "wrap", gap: GAP },
-  card: { width: TILE_W, backgroundColor: WHITE, borderRadius: 14, borderWidth: 1, borderColor: LINE, overflow: "hidden" },
-  cardWide: { width: WIDE_W },
-  cardImg: { width: "100%", height: TILE_W, backgroundColor: SOFT },
-  cardImgWide: { width: "100%", height: Math.round(WIDE_W / 2), backgroundColor: SOFT },
-  cardName: { fontSize: 15, lineHeight: 20, fontFamily: "Inter_600SemiBold", color: INK, paddingHorizontal: 12, paddingVertical: 11 },
+  feature: { marginTop: 38, backgroundColor: WHITE, borderRadius: 24, overflow: "hidden", borderWidth: 1, borderColor: LINE },
+  featureBody: { padding: 20, paddingTop: 18 },
+  label: { fontSize: 17, lineHeight: 22, color: ACCENT, fontFamily: F.headItalic },
+  h3: { fontSize: 26, lineHeight: 32, letterSpacing: -0.2, color: INK, fontFamily: F.head, marginTop: 2 },
+  featureText: { fontSize: 16, lineHeight: 23, color: MUTED, fontFamily: F.text, marginTop: 5 },
+  price: { fontSize: 19, lineHeight: 25, color: INK, fontFamily: F.semi, marginTop: 8 },
 
-  mugFeature: { backgroundColor: WHITE, borderWidth: 1, borderColor: LINE, borderRadius: 16, overflow: "hidden" },
-  mugImg: { width: "100%", height: Math.round(SCREEN_W * 0.62), backgroundColor: SOFT },
-  mugBody: { padding: 16, gap: 5 },
-  mugLabel: { fontSize: 11.5, color: ACCENT, letterSpacing: 1.6, fontFamily: "Inter_700Bold" },
-  mugTitle: { fontSize: 20, color: INK, fontFamily: "Inter_700Bold" },
-  mugDesc: { fontSize: 14.5, color: "#3C4043", lineHeight: 21, fontFamily: "Inter_400Regular" },
+  gift: { marginTop: 18, backgroundColor: WHITE, borderRadius: 22, padding: 12, paddingRight: 16, flexDirection: "row", alignItems: "center", gap: 14, ...card },
+  giftImg: { width: 98, height: 98, borderRadius: 14, backgroundColor: SOFT },
+  giftTitle: { fontSize: 21, lineHeight: 26, color: INK, fontFamily: F.head },
+  giftText: { fontSize: 14.5, lineHeight: 20, color: MUTED, fontFamily: F.text },
 
-  rail: { gap: GAP, paddingRight: PAD },
-  reviewCard: { width: REVIEW_W, backgroundColor: SOFT, borderRadius: 14, padding: 16, gap: 8 },
-  reviewStarsRow: { flexDirection: "row", alignItems: "center", gap: 3 },
-  reviewText: { fontSize: 14.5, color: INK, lineHeight: 21, fontFamily: "Inter_400Regular" },
-  reviewName: { fontSize: 13, color: MUTED, fontFamily: "Inter_500Medium" },
+  review: { backgroundColor: WHITE, borderRadius: 20, borderWidth: 1, borderColor: LINE, padding: 18, gap: 10 },
+  reviewText: { fontSize: 16, lineHeight: 24, color: INK, fontFamily: F.text },
+  reviewName: { fontSize: 14, lineHeight: 19, color: MUTED, fontFamily: F.text },
 
-  deliveryBox: { flexDirection: "row", alignItems: "center", gap: 14, backgroundColor: "#EEF7F0", borderRadius: 14, padding: 16 },
-  deliveryTitle: { fontSize: 15.5, fontFamily: "Inter_700Bold", color: "#1E4620", marginBottom: 2 },
-  deliverySub: { fontSize: 13.5, color: "#3C4043", lineHeight: 19, fontFamily: "Inter_400Regular" },
-
-  footer: { alignItems: "center", gap: 10, paddingTop: 6 },
-  footerSub: { fontSize: 12.5, lineHeight: 18, color: MUTED, textAlign: "center", fontFamily: "Inter_400Regular" },
-  footerLinks: { flexDirection: "row", justifyContent: "center", alignItems: "center", gap: 10 },
-  footerLinkText: { fontSize: 14, color: "#3C4043", fontFamily: "Inter_600SemiBold", paddingVertical: 6 },
-  footerDot: { color: "#9AA0A6" },
+  footer: { backgroundColor: SAND, borderTopWidth: 1, borderTopColor: LINE, paddingHorizontal: PAD, paddingTop: 30, alignItems: "center" },
+  footTitle: { fontSize: 22, lineHeight: 29, color: INK, fontFamily: F.headItalic, textAlign: "center" },
+  footText: { fontSize: 15, lineHeight: 22, color: MUTED, fontFamily: F.text, textAlign: "center", marginTop: 8, maxWidth: 330 },
+  follow: { flexDirection: "row", gap: 14, marginTop: 20 },
+  followBtn: { width: 48, height: 48, borderRadius: 24, backgroundColor: INK, alignItems: "center", justifyContent: "center" },
+  links: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", columnGap: 16, rowGap: 8, marginTop: 22 },
+  link: { fontSize: 15, lineHeight: 24, color: INK, fontFamily: F.medium },
 });

@@ -1,19 +1,34 @@
-// The ONJJEM header, the same logo and line as the top of onjjem.com.
+// The bar across the top: the same logo as onjjem.com. It stays put, so nothing slides under the clock.
 import React from "react";
-import { Image, StyleSheet, Text, View } from "react-native";
-import { MUTED } from "@/constants/theme";
+import { Image, Pressable, StyleSheet, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Ionicons } from "@expo/vector-icons";
+import { router } from "expo-router";
+import { INK, LINE, PAPER } from "@/constants/theme";
 
-export function BrandHeader() {
+export function BrandHeader({ line, back }: { line?: boolean; back?: boolean }) {
+  const insets = useSafeAreaInsets();
   return (
-    <View style={st.wrap}>
-      <Image source={require("@/assets/images/onjjem-logo.png")} style={st.logo} accessibilityLabel="ONJJEM Personalised Gifts" accessible />
-      <Text style={st.tagline}>Capture the moment. Treasure the gift.</Text>
+    <View style={[b.bar, { paddingTop: insets.top + 2 }, line && b.line]}>
+      <Image source={require("@/assets/images/wordmark.png")} style={b.logo} accessibilityLabel="ONJJEM Personalised Gifts" accessible />
+      {back && (
+        <Pressable
+          onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))}
+          hitSlop={10}
+          accessibilityRole="button"
+          accessibilityLabel="Back"
+          style={({ pressed }) => [b.back, pressed && { opacity: 0.6 }]}
+        >
+          <Ionicons name="chevron-back" size={26} color={INK} />
+        </Pressable>
+      )}
     </View>
   );
 }
 
-const st = StyleSheet.create({
-  wrap: { alignItems: "center", paddingTop: 2, paddingBottom: 2, gap: 9 },
-  logo: { width: 156, height: 76, borderRadius: 16 },
-  tagline: { fontFamily: "Inter_400Regular", fontSize: 14.5, color: MUTED, textAlign: "center" },
+const b = StyleSheet.create({
+  bar: { backgroundColor: PAPER, alignItems: "center", paddingBottom: 9, borderBottomWidth: 1, borderBottomColor: PAPER },
+  line: { borderBottomColor: LINE },
+  logo: { width: 146, height: 46 },
+  back: { position: "absolute", left: 10, bottom: 10, width: 44, height: 44, alignItems: "center", justifyContent: "center" },
 });

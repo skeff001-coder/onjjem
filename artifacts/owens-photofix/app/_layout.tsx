@@ -6,7 +6,8 @@ import {
   Cinzel_400Regular,
   Cinzel_700Bold,
 } from "@expo-google-fonts/cinzel";
-import { PlayfairDisplay_900Black, PlayfairDisplay_700Bold, PlayfairDisplay_400Regular_Italic } from "@expo-google-fonts/playfair-display";
+import { Figtree_400Regular, Figtree_500Medium, Figtree_600SemiBold } from "@expo-google-fonts/figtree";
+import { PlayfairDisplay_900Black, PlayfairDisplay_700Bold, PlayfairDisplay_600SemiBold, PlayfairDisplay_500Medium_Italic, PlayfairDisplay_400Regular_Italic } from "@expo-google-fonts/playfair-display";
 import {
   Inter_400Regular,
   Inter_500Medium,
@@ -52,16 +53,16 @@ try {
 function AppSplash() {
   return (
     <View style={splash.root}>
-      <Image source={require("@/assets/images/onjjem-logo.png")} style={splash.logo} />
+      <Image source={require("@/assets/images/wordmark.png")} style={splash.logo} />
       <Text style={splash.tagline}>Capture the moment. Treasure the gift.</Text>
     </View>
   );
 }
 
 const splash = StyleSheet.create({
-  root: { flex: 1, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center" },
-  logo: { width: 190, height: 92, borderRadius: 18 },
-  tagline: { position: "absolute", top: "50%", marginTop: 66, fontSize: 15, color: "#5F6368" },
+  root: { flex: 1, backgroundColor: "#FCFBF8", alignItems: "center", justifyContent: "center" },
+  logo: { width: 190, height: 60 },
+  tagline: { position: "absolute", top: "50%", marginTop: 48, fontSize: 15, color: "#57504A" },
 });
 
 /**
@@ -117,7 +118,7 @@ function ChurnTracker() {
 
 function RootLayoutNav() {
   return (
-    <Stack screenOptions={{ contentStyle: { backgroundColor: "#FFFFFF" } }}>
+    <Stack screenOptions={{ contentStyle: { backgroundColor: "#FCFBF8" } }}>
       <Stack.Screen name="index" options={{ headerShown: false }} />
       <Stack.Screen name="success" options={{ headerShown: false }} />
       <Stack.Screen name="admin" options={{ headerShown: false }} />
@@ -138,6 +139,11 @@ export default function RootLayout() {
     Baloo2_700Bold,
     Cinzel_400Regular,
     Cinzel_700Bold,
+    Figtree_400Regular,
+    Figtree_500Medium,
+    Figtree_600SemiBold,
+    PlayfairDisplay_600SemiBold,
+    PlayfairDisplay_500Medium_Italic,
     PlayfairDisplay_900Black,
     PlayfairDisplay_700Bold,
     PlayfairDisplay_400Regular_Italic,
