@@ -20,6 +20,7 @@ import photoLaterRouter from "./photoLater";
 import giftRemindersRouter from "./giftReminders";
 import cartoonPackRouter from "./cartoonPack";
 import storyRhymeRouter from "./storyRhyme";
+import emailSignupRouter from "./emailSignup";
 
 const router: IRouter = Router();
 router.use(healthRouter);
@@ -43,6 +44,7 @@ router.use(photoLaterRouter);
 router.use(giftRemindersRouter);
 router.use(cartoonPackRouter);
 router.use(storyRhymeRouter);
+router.use(emailSignupRouter);
 
 export default router;
 

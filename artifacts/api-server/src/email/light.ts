@@ -60,13 +60,13 @@ export const niceDay = (day: string, withYear = false) =>
 // ── A customer's own 10% code ────────────────────────────────────────────────
 // Same terms as the "next order" code: one use, orders of £25 or more. The same
 // seed always gives the same code, so a retry can never make two.
-export async function personalTenPercent(prefix: string, seed: string, lastDay: string): Promise<string> {
+export async function personalTenPercent(prefix: string, seed: string, lastDay: string, name = "10% off (reminder)"): Promise<string> {
   const code = prefix + crypto.createHash("sha256").update(seed).digest("hex").slice(0, 6).toUpperCase();
   const stripe = await getUncachableStripeClient();
   const found = await stripe.promotionCodes.list({ code, limit: 1 });
   if (found.data[0]) return code;
   const expires = Math.floor(Date.parse(lastDay + "T23:59:59Z") / 1000);
-  const coupon = await stripe.coupons.create({ percent_off: 10, duration: "once", max_redemptions: 1, redeem_by: expires, name: "10% off (reminder)" });
+  const coupon = await stripe.coupons.create({ percent_off: 10, duration: "once", max_redemptions: 1, redeem_by: expires, name });
   const restrictions = { minimum_amount: 2500, minimum_amount_currency: "gbp" };
   try { await stripe.promotionCodes.create({ coupon: coupon.id, code, max_redemptions: 1, expires_at: expires, restrictions } as any); }
   catch { await stripe.promotionCodes.create({ promotion: { type: "coupon", coupon: coupon.id }, code, max_redemptions: 1, expires_at: expires, restrictions } as any); }
