@@ -187,14 +187,20 @@ export async function generateCartoon(base64Image: string, mimeType: string, sty
           "Make a highly stylised 3D " +
           "caricature of the same person or pet, with expressive features and " +
           "gentle exaggeration: a slightly larger head and slightly bigger " +
-          "eyes, while keeping the subject's own expression and eye shape " +
-          "(a calm or sleepy face stays calm, a closed mouth stays closed). " +
+          "eyes, while keeping the subject's own expression and eye shape. " +
+          "A calm or sleepy face stays calm and a closed mouth stays closed. " +
+          "If someone is smiling with their teeth showing, draw that same " +
+          "open smile, just as wide, with their teeth showing: never swap it " +
+          "for a small closed-mouth smile. Keep the EXACT eye colour from " +
+          "the photo, easy to see in a coloured iris: blue eyes stay blue, " +
+          "green stay green, brown stay brown. " +
           "Rendered in a smooth, polished " +
           "animated-film style with clean materials and soft lighting. It " +
           "must be the SAME person, instantly recognisable to their family: " +
-          "keep their real age, face shape, hairstyle and hair colour, skin " +
-          "tone, any beard, moustache or stubble, and glasses in exactly the " +
-          "same shape and colour. Pets keep their exact breed, head shape, " +
+          "keep their real age, face shape, hairstyle and hair colour " +
+          "(including darker roots and highlights), skin tone, any freckles, " +
+          "beard, moustache or stubble, earrings and other jewellery, and " +
+          "glasses in exactly the same shape and colour. Pets keep their exact breed, head shape, " +
           "ear shape and length, muzzle, markings and the EXACT shade of " +
           "their fur as in the photo: do not make pale or cream fur more " +
           "orange, darker or more saturated, and do not swap it for a " +
