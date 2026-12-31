@@ -1,6 +1,7 @@
 import { Router, Request, Response } from "express";
 import { GoogleGenAI } from "@google/genai";
 import { rateLimit } from "../middlewares/rateLimit";
+import { drawPicture, nearestShape } from "../lib/drawPicture";
 
 const router = Router();
 
@@ -493,10 +494,8 @@ router.post("/dog-cartoon", async (req: Request, res: Response) => {
   }
 
   try {
-    const ai = getAI();
-    const response = await ai.models.generateContent({
-            model: "gemini-2.5-flash-image",
-
+    const picture = await drawPicture(getAI(), {
+      shape: await nearestShape(base64Image),
       contents: [
         {
           role: "user",
@@ -506,22 +505,11 @@ router.post("/dog-cartoon", async (req: Request, res: Response) => {
           ],
         },
       ],
-      config: {
-        responseModalities: ["IMAGE"],
-      },
     });
 
-    const imagePart = response.candidates?.[0]?.content?.parts?.find(
-      (p: any) => p.inlineData,
-    ) as { inlineData: { mimeType: string; data: string } } | undefined;
-
-    if (!imagePart) {
-      throw new Error("Gemini did not return an image");
-    }
-
     res.json({
-      imageBase64: imagePart.inlineData.data,
-      mimeType: imagePart.inlineData.mimeType ?? "image/png",
+      imageBase64: picture.base64Image,
+      mimeType: picture.mimeType,
     });
   } catch (e: any) {
     req.log.error({ err: e }, "Dog cartoon generation failed");
@@ -566,9 +554,8 @@ router.post("/movie-poster", async (req: Request, res: Response) => {
     : basePromptText;
 
   try {
-    const ai = getAI();
-    const response = await ai.models.generateContent({
-      model: "gemini-2.5-flash-image",
+    const picture = await drawPicture(getAI(), {
+      shape: "3:4",
       contents: [
         {
           role: "user",
@@ -579,19 +566,7 @@ router.post("/movie-poster", async (req: Request, res: Response) => {
           ],
         },
       ],
-      config: {
-        responseModalities: ["IMAGE"],
-        imageConfig: { aspectRatio: "3:4" },
-      },
     });
-
-    const imagePart = response.candidates?.[0]?.content?.parts?.find(
-      (p: any) => p.inlineData,
-    ) as { inlineData: { mimeType: string; data: string } } | undefined;
-
-    if (!imagePart) {
-      throw new Error("Gemini did not return an image");
-    }
 
     const name = typeof dogName === "string" && dogName.trim() ? dogName.trim() : null;
     const defaultTitle = name
@@ -601,8 +576,8 @@ router.post("/movie-poster", async (req: Request, res: Response) => {
     const billing = `STARRING ${(typeof ownerName === "string" && ownerName.trim()) ? ownerName.trim().toUpperCase() : "ME"} & ${name ? name.toUpperCase() : "MY DOG"} • A WHAT'S UP DOG! ORIGINAL`;
 
     res.json({
-      imageBase64: imagePart.inlineData.data,
-      mimeType: imagePart.inlineData.mimeType ?? "image/png",
+      imageBase64: picture.base64Image,
+      mimeType: picture.mimeType,
       defaultTitle,
       billing,
     });

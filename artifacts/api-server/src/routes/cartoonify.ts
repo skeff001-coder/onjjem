@@ -1,6 +1,7 @@
 import { Router, Request, Response } from "express";
 import { GoogleGenAI } from "@google/genai";
 import sharp from "sharp";
+import { drawPicture, nearestShape, PICTURE_TOOLS, type Picture } from "../lib/drawPicture";
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from "fs";
 import { join } from "path";
 
@@ -16,7 +17,7 @@ const DATA_FILE = join(DATA_DIR, "cartoonify_free_previews.json");
 const MAX_PREVIEWS_PER_IP_PER_DAY = 3;
 // Phones on the same mobile network share one address, so the website is allowed more per address
 // (it counts each phone's own free looks itself). The daily total stops a viral post, or someone
-// playing about, from running up a big bill: each look costs about 5p.
+// playing about, from running up a big bill: each look costs about 4p.
 const MAX_WEB_PREVIEWS_PER_IP_PER_DAY = 30;
 const MAX_WEB_PREVIEWS_PER_DAY = Number(process.env.FREE_LOOKS_PER_DAY) || 1000;
 const MAX_PREVIEWS_PER_EMAIL = 1;
@@ -151,8 +152,8 @@ const STYLE_EXTRAS: Record<string, string> = {
 // final request returns exactly what the customer approved instead of
 // generating a new, different-looking cartoon.
 const PREVIEW_TTL_MS = 2 * 60 * 60 * 1000;
-const previewCache = new Map<string, { base64Image: string; mimeType: string; at: number }>();
-function cachePreview(result: { base64Image: string; mimeType: string }): string {
+const previewCache = new Map<string, Picture & { at: number }>();
+function cachePreview(result: Picture): string {
   const now = Date.now();
   for (const [key, value] of previewCache) {
     if (now - value.at > PREVIEW_TTL_MS) previewCache.delete(key);
@@ -173,12 +174,9 @@ export function getCleanPreview(id: string): { base64Image: string; mimeType: st
 const MAX_CLEAN_PER_IP_PER_DAY = 15;
 const cleanToday = new Map<string, { day: string; count: number }>();
 
-export async function generateCartoon(base64Image: string, mimeType: string, style?: string) {
-  const ai = getAI();
-  // Nano Banana 2 follows instructions (glasses, facial hair, age) better.
-  // If it fails for any reason, fall back to the older model so previews never break.
-  const request = (model: string) => ai.models.generateContent({
-    model,
+export async function generateCartoon(base64Image: string, mimeType: string, style?: string): Promise<Picture> {
+  return drawPicture(getAI(), {
+    shape: await nearestShape(base64Image),
     contents: [
       { inlineData: { mimeType, data: base64Image } },
       {
@@ -209,45 +207,7 @@ export async function generateCartoon(base64Image: string, mimeType: string, sty
           (style && STYLE_EXTRAS[style] ? STYLE_EXTRAS[style] : ""),
       },
     ],
-    config: {
-      responseModalities: ["IMAGE"],
-    },
   });
-  const pickImage = (r: any) => {
-    const parts = r?.candidates?.[0]?.content?.parts ?? [];
-    return parts.find((p: any) => p.inlineData);
-  };
-  const whyEmpty = (r: any) =>
-    [r?.promptFeedback?.blockReason, r?.candidates?.[0]?.finishReason]
-      .filter(Boolean).join("/") || "no image";
-
-  // Best quality first (Nano Banana 2). If it errors OR comes back without
-  // an image, try the older model once before giving up.
-  let response: any;
-  let imagePart: any;
-  try {
-    response = await request("gemini-3.1-flash-image");
-    imagePart = pickImage(response);
-  } catch (err) {
-    response = undefined;
-  }
-  if (!imagePart || !imagePart.inlineData) {
-    const first = response ? whyEmpty(response) : "error";
-    response = await request("gemini-2.5-flash-image");
-    imagePart = pickImage(response);
-    if (!imagePart || !imagePart.inlineData) {
-      const e: any = new Error(
-        `The cartoon generator didn't return an image (${first}; ${whyEmpty(response)}).`,
-      );
-      e.noImage = true;
-      throw e;
-    }
-  }
-
-  return {
-    base64Image: imagePart.inlineData.data as string,
-    mimeType: (imagePart.inlineData.mimeType as string) ?? "image/png",
-  };
 }
 
 
@@ -276,26 +236,19 @@ const XMAS_COLORING_PROMPT = COLORING_PROMPT_BASE()
 function COLORING_PROMPT_BASE() { return COLORING_PROMPT; }
 
 export async function generateColoringPage(base64Image: string, mimeType: string, theme: "halloween" | "christmas" = "halloween") {
-  const ai = getAI();
-  const request = (model: string) => ai.models.generateContent({
-    model,
+  const page = await drawPicture(getAI(), {
+    shape: "3:4",
     contents: [{ inlineData: { mimeType, data: base64Image } }, { text: theme === "christmas" ? XMAS_COLORING_PROMPT : COLORING_PROMPT }],
-    config: { responseModalities: ["IMAGE"] },
   });
-  let response;
-  try { response = await request("gemini-2.5-flash-image"); }
-  catch { response = await request("gemini-3.1-flash-image"); }
-  const part = (response.candidates?.[0]?.content?.parts ?? []).find((p: any) => p.inlineData);
-  if (!part || !part.inlineData) throw new Error("The colouring page generator didn't return an image.");
   // Clean pure black-and-white lines, centred on an A4 portrait page (300dpi) ready to print.
-  const art = await sharp(Buffer.from(part.inlineData.data as string, "base64"))
+  const art = await sharp(Buffer.from(page.base64Image, "base64"))
     .flatten({ background: "#ffffff" }).grayscale().normalise().blur(0.8).threshold(215)
     .resize(2180, 3100, { fit: "inside", withoutEnlargement: false }).png().toBuffer();
   const meta = await sharp(art).metadata();
-  const page = await sharp({ create: { width: 2480, height: 3508, channels: 3, background: "#ffffff" } })
+  const sheet = await sharp({ create: { width: 2480, height: 3508, channels: 3, background: "#ffffff" } })
     .composite([{ input: art, left: Math.round((2480 - (meta.width ?? 2180)) / 2), top: Math.round((3508 - (meta.height ?? 3100)) / 2) }])
     .png({ compressionLevel: 9 }).toBuffer();
-  return { base64Image: page.toString("base64"), mimeType: "image/png" };
+  return { base64Image: sheet.toString("base64"), mimeType: "image/png" };
 }
 
 // "ONJJEM" drawn as a shape (letters from Poppins Medium converted to an SVG
@@ -361,7 +314,7 @@ router.get("/cartoon-clean", (req: Request, res: Response) => {
   const want = String(process.env.GIVEAWAY_KEY ?? "").replace(/\s+/g, "").toLowerCase();
   if (!want || String(req.query.key ?? "").replace(/\s+/g, "").toLowerCase() !== want) { res.status(403).send("Wrong key"); return; }
   const items = [...previewCache.entries()].sort((a, b) => b[1].at - a[1].at).slice(0, 6);
-  const html = items.map(([id, v]) => `<div style="margin:0 0 24px"><p style="font:14px system-ui;color:#555">${new Date(v.at).toLocaleTimeString("en-GB", { timeZone: "Europe/London" })}: press and hold the picture, then Save to Photos</p><img src="data:${v.mimeType};base64,${v.base64Image}" style="width:100%;max-width:700px;border-radius:12px"></div>`).join("") || "<p>No previews in the last 2 hours.</p>";
+  const html = items.map(([id, v]) => `<div style="margin:0 0 24px"><p style="font:14px system-ui;color:#555">${new Date(v.at).toLocaleTimeString("en-GB", { timeZone: "Europe/London" })}, ${v.tool === PICTURE_TOOLS[0] ? "newer" : "older"} drawing tool: press and hold the picture, then Save to Photos</p><img src="data:${v.mimeType};base64,${v.base64Image}" style="width:100%;max-width:700px;border-radius:12px"></div>`).join("") || "<p>No previews in the last 2 hours.</p>";
   res.type("html").send(`<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><body style="margin:16px;font-family:system-ui"><h2>Clean cartoon previews</h2>${html}</body>`);
 });
 
@@ -458,7 +411,7 @@ router.post("/cartoonify", async (req: Request, res: Response) => {
       return;
     }
 
-    res.json(result);
+    res.json({ base64Image: result.base64Image, mimeType: result.mimeType });
   } catch (e: any) {
     if (webLook) giveBackWebLook(webIp, webDay);
     req.log.error({ err: e }, "Cartoonify generation failed");

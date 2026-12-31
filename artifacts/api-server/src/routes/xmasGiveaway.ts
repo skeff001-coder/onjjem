@@ -35,7 +35,7 @@ async function sendCartoon(e: { name: string; email: string; country: string; ph
   const m = /^data:(image\/[a-z+]+);base64,(.*)$/s.exec(e.photo || "");
   if (!m) return;
   const raw = await generateCartoon(m[2], m[1], "christmas");
-  let out = raw;
+  let out: { base64Image: string; mimeType: string } = raw;
   try { out = await addCornerBadge(raw.base64Image); } catch { /* plain cartoon is fine */ }
   const us = e.country === "US";
   const shop = us ? "https://onjjem.com/us/christmas" : "https://onjjem.com/christmas";

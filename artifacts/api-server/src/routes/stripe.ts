@@ -16,14 +16,15 @@ import { PRODIGI_PRODUCTS } from "../fulfilment/prodigi";
 import { cleanPage } from "../fulfilment/photoLater";
 import { GoogleGenAI } from "@google/genai";
 import { cleanGiftNote } from "../giftVerses";
+import { drawPicture, nearestShape } from "../lib/drawPicture";
 
 
 async function regenerateCartoonForOrder(base64Image: string, mimeType: string): Promise<string> {
   const apiKey = process.env.AI_INTEGRATIONS_GEMINI_API_KEY;
   if (!apiKey) throw new Error("Gemini AI integration not configured");
   const ai = new GoogleGenAI({ apiKey });
-  const response = await ai.models.generateContent({
-    model: "gemini-2.5-flash-image",
+  const picture = await drawPicture(ai, {
+    shape: await nearestShape(base64Image),
     contents: [
       { inlineData: { mimeType, data: base64Image } },
       {
@@ -49,12 +50,8 @@ async function regenerateCartoonForOrder(base64Image: string, mimeType: string):
           "only the image, no text.",
       },
     ],
-    config: { responseModalities: ["IMAGE"] },
   });
-  const parts = response.candidates?.[0]?.content?.parts ?? [];
-  const imagePart = parts.find((p: any) => p.inlineData);
-  if (!imagePart?.inlineData) throw new Error("Cartoon regeneration failed");
-  return imagePart.inlineData.data as string;
+  return picture.base64Image;
 }
 
 const router = Router();

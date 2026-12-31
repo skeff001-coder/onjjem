@@ -384,7 +384,7 @@ async function makeAndSendCartoon(e: { name: string; email: string; country: str
   const m = /^data:(image\/[a-z+]+);base64,(.*)$/s.exec(e.photo || "");
   if (!m) throw new Error("photo not readable");
   const raw = await generateCartoon(m[2], m[1]);
-  let out = raw;
+  let out: { base64Image: string; mimeType: string } = raw;
   try { out = await addCornerBadge(raw.base64Image); } catch (err) { logger.warn({ err }, "corner badge failed, sending plain cartoon"); }
   const dataUrl = `data:${out.mimeType};base64,${out.base64Image}`;
   await db.execute(sql`UPDATE giveaway_entries SET cartoon = ${dataUrl} WHERE email = ${e.email}`);
