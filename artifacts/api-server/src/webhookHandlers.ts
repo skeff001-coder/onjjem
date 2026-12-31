@@ -3,6 +3,7 @@ import { fulfilOrder, ensureFulfilmentTable } from "./fulfilment/prodigi";
 import { holdForPhoto } from "./fulfilment/photoLater";
 import { sendOrderConfirmation, sendAdminNotification, sendCartoonImage, sendGiftCardEmail, sendApronLoyaltyEmail, sendTapestryCreditEmail, sendCartRecovery, sendPrintableEmail, sendFreeGiftCardEmail } from "./email/mailer";
 import { getPrintable, PRINTABLES } from "./routes/printables";
+import { confirmCartoonPack } from "./routes/cartoonPack";
 import { logger } from "./lib/logger";
 import { cleanGiftNote, type GiftNote } from "./giftVerses";
 import { db } from "@workspace/db";
@@ -240,6 +241,11 @@ async function handleCheckoutCompleted(sessionId: string): Promise<void> {
       if (admin) await sendAdminNotification({ customerEmail: email, customerName: (details?.["name"] as string) || "", productName: `${earlySku} (digital download)`, amountPaid: (session["amount_total"] as number) || 0, currency: String(session["currency"] || "gbp"), sku: earlySku, shippingAddress: { line1: "Digital download (emailed)", city: "-", postal_code: "-", country: "-" }, stripeSessionId: sessionId } as any).catch(() => {});
       logger.info({ sessionId, earlySku }, "Printable delivered");
     } catch (err) { logger.error({ err: err instanceof Error ? err.message : String(err), sessionId }, "Printable delivery failed"); }
+    return;
+  }
+  // Cartoon packs are downloads too: mark it paid and email their private link.
+  if (earlySku.startsWith("cartoon-pack-")) {
+    await confirmCartoonPack(sessionId);
     return;
   }
   // Gift cards are digital — no photo, no shipping address, no Prodigi order.

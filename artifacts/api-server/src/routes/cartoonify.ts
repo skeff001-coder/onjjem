@@ -14,6 +14,11 @@ const router = Router();
 const DATA_DIR = process.env.RAILWAY_VOLUME_MOUNT_PATH || "/tmp";
 const DATA_FILE = join(DATA_DIR, "cartoonify_free_previews.json");
 const MAX_PREVIEWS_PER_IP_PER_DAY = 3;
+// Phones on the same mobile network share one address, so the website is allowed more per address
+// (it counts each phone's own free looks itself). The daily total stops a viral post, or someone
+// playing about, from running up a big bill: each look costs about 5p.
+const MAX_WEB_PREVIEWS_PER_IP_PER_DAY = 30;
+const MAX_WEB_PREVIEWS_PER_DAY = Number(process.env.FREE_LOOKS_PER_DAY) || 1000;
 const MAX_PREVIEWS_PER_EMAIL = 1;
 
 function readStore(): { emails: Record<string, number>; ipDaily: Record<string, { day: string; count: number }> } {
@@ -71,6 +76,38 @@ function recordIpPreview(ip: string): void {
   writeStore(store);
 }
 
+// Website free looks. Counted before the drawing starts, so lots of requests at once can't slip past the
+// limit, and handed back if the drawing fails.
+const webLooks = { day: "", total: 0, byIp: new Map<string, number>() };
+function loadWebLooks(): void {
+  const today = todayKey();
+  if (webLooks.day === today) return;
+  const saved = readStore().ipDaily["web:total"];
+  webLooks.day = today;
+  webLooks.total = saved && saved.day === today ? saved.count : 0;
+  webLooks.byIp.clear();
+}
+function saveWebTotal(): void {
+  const store = readStore();
+  store.ipDaily["web:total"] = { day: webLooks.day, count: webLooks.total };
+  writeStore(store);
+}
+function takeWebLook(ip: string): boolean {
+  loadWebLooks();
+  const mine = webLooks.byIp.get(ip) ?? 0;
+  if (mine >= MAX_WEB_PREVIEWS_PER_IP_PER_DAY || webLooks.total >= MAX_WEB_PREVIEWS_PER_DAY) return false;
+  webLooks.byIp.set(ip, mine + 1);
+  webLooks.total += 1;
+  saveWebTotal();
+  return true;
+}
+function giveBackWebLook(ip: string, day: string): void {
+  if (webLooks.day !== day) return;
+  webLooks.byIp.set(ip, Math.max(0, (webLooks.byIp.get(ip) ?? 1) - 1));
+  webLooks.total = Math.max(0, webLooks.total - 1);
+  saveWebTotal();
+}
+
 function getAI() {
   const apiKey = process.env.AI_INTEGRATIONS_GEMINI_API_KEY;
   if (!apiKey) {
@@ -124,6 +161,17 @@ function cachePreview(result: { base64Image: string; mimeType: string }): string
   previewCache.set(id, { ...result, at: now });
   return id;
 }
+
+// The clean copy of a preview (kept for 2 hours), for a pack that is being paid for.
+export function getCleanPreview(id: string): { base64Image: string; mimeType: string } | null {
+  const hit = previewCache.get(id);
+  return hit && Date.now() - hit.at <= PREVIEW_TTL_MS ? hit : null;
+}
+
+// Clean cartoons asked for without a preview first (the app's paid credits, or "previews used up"
+// on a gift page). Without a limit, anyone who found this address could make endless free ones on our bill.
+const MAX_CLEAN_PER_IP_PER_DAY = 15;
+const cleanToday = new Map<string, { day: string; count: number }>();
 
 export async function generateCartoon(base64Image: string, mimeType: string, style?: string) {
   const ai = getAI();
@@ -318,13 +366,14 @@ router.get("/cartoon-clean", (req: Request, res: Response) => {
 });
 
 router.post("/cartoonify", async (req: Request, res: Response) => {
-  const { base64Image, mimeType = "image/jpeg", email, watermark, style, previewId } = req.body as {
+  const { base64Image, mimeType = "image/jpeg", email, watermark, style, previewId, web } = req.body as {
     base64Image?: string;
     mimeType?: string;
     email?: string;
     watermark?: boolean;
     style?: string;
     previewId?: string;
+    web?: boolean; // sent by onjjem.com, which counts each phone's free looks itself
   };
 
   // Final (paid) version of a preview the customer already approved: return
@@ -353,7 +402,16 @@ router.post("/cartoonify", async (req: Request, res: Response) => {
   // can't just type a new fake email each time for unlimited free previews.
   // Email is optional — if not given, IP limiting alone still applies.
   let remaining = MAX_PREVIEWS_PER_EMAIL;
-  if (watermark) {
+  const webLook = !!watermark && web === true;
+  const webIp = (req.headers["x-forwarded-for"] as string)?.split(",")[0]?.trim() || req.ip || "unknown";
+  let webDay = "";
+  if (webLook) {
+    if (!takeWebLook(webIp)) {
+      res.json({ alreadyUsed: true, limitReason: "too_many_from_this_device" });
+      return;
+    }
+    webDay = webLooks.day;
+  } else if (watermark) {
     const ip = (req.headers["x-forwarded-for"] as string)?.split(",")[0]?.trim() || req.ip || "unknown";
     if (hasIpExceededDailyLimit(ip)) {
       res.json({ alreadyUsed: true, limitReason: "too_many_from_this_device" });
@@ -368,14 +426,29 @@ router.post("/cartoonify", async (req: Request, res: Response) => {
     }
   }
 
+  if (!watermark) {
+    const ip = (req.headers["x-forwarded-for"] as string)?.split(",")[0]?.trim() || req.ip || "unknown";
+    const today = todayKey();
+    if (cleanToday.size > 5000) for (const [k, v] of cleanToday) if (v.day !== today) cleanToday.delete(k);
+    const seen = cleanToday.get(ip);
+    const count = seen && seen.day === today ? seen.count + 1 : 1;
+    cleanToday.set(ip, { day: today, count });
+    if (count > MAX_CLEAN_PER_IP_PER_DAY) {
+      res.status(429).json({ error: "That's a lot of cartoons for one day. Please try again tomorrow." });
+      return;
+    }
+  }
+
   try {
     const result = await generateCartoon(rawBase64Image, mimeType, style);
 
     if (watermark) {
       const watermarkedBase64 = await addWatermark(result.base64Image, result.mimeType);
-      if (email) recordEmailPreview(email);
-      const ip = (req.headers["x-forwarded-for"] as string)?.split(",")[0]?.trim() || req.ip || "unknown";
-      recordIpPreview(ip);
+      if (!webLook) {
+        if (email) recordEmailPreview(email);
+        const ip = (req.headers["x-forwarded-for"] as string)?.split(",")[0]?.trim() || req.ip || "unknown";
+        recordIpPreview(ip);
+      }
       res.json({
         base64Image: watermarkedBase64,
         mimeType: "image/png",
@@ -387,6 +460,7 @@ router.post("/cartoonify", async (req: Request, res: Response) => {
 
     res.json(result);
   } catch (e: any) {
+    if (webLook) giveBackWebLook(webIp, webDay);
     req.log.error({ err: e }, "Cartoonify generation failed");
     res.status(e?.noImage ? 422 : 500).json({
       noImage: !!e?.noImage,

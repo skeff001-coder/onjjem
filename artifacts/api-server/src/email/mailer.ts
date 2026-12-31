@@ -870,10 +870,13 @@ export function giveawayPromoEmail(data: { name: string; country: string; claimU
   return { subject: us ? "Your free cartoon + 10% off 🎁" : "Your free cartoon is waiting 🎁 (+10% off)", html: baseTemplate("A thank-you for entering the ONJJEM giveaway.", body) };
 }
 
-export async function sendRawEmail(to: string, subject: string, html: string): Promise<void> {
+export async function sendRawEmail(
+  to: string, subject: string, html: string,
+  extra: { headers?: Record<string, string>; attachments?: { filename: string; content: string }[] } = {},
+): Promise<void> {
   const resend = getResend();
   if (!resend) throw new Error("RESEND_API_KEY not set");
-  const { error } = await resend.emails.send({ from: FROM(), to, subject, html });
+  const { error } = await resend.emails.send({ from: FROM(), to, subject, html, replyTo: "onjjemgifts@gmail.com", ...extra });
   if (error) throw new Error(error.message);
 }
 
