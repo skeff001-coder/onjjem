@@ -17,6 +17,8 @@ import { cleanPage } from "../fulfilment/photoLater";
 import { GoogleGenAI } from "@google/genai";
 import { cleanGiftNote } from "../giftVerses";
 import { drawPicture, nearestShape } from "../lib/drawPicture";
+import { getCleanPreview } from "./cartoonify";
+import { readDiary, diaryPages } from "../lib/calendarPages";
 
 
 async function regenerateCartoonForOrder(base64Image: string, mimeType: string): Promise<string> {
@@ -538,17 +540,33 @@ router.post("/stripe/calendar-checkout", async (req: Request, res: Response) => 
   const body = req.body as { region?: string; photos?: unknown; successUrl?: string; cancelUrl?: string };
   const isUS = body.region === "us";
   const sku = isUS ? "US-CALENDAR-A4" : "calendar-a4";
+  // Pet's Secret Diary: the 13 pages are painted and worded by us, from the pictures they approved.
+  const diary = readDiary((req.body as { diary?: unknown }).diary);
+  if (diary && "error" in diary) {
+    res.status(400).json({ error: diary.error });
+    return;
+  }
   const photos = Array.isArray(body.photos)
     ? body.photos.filter((p): p is string => typeof p === "string" && /^data:image\/(jpeg|png|webp);base64,/.test(p) && p.length < 3_000_000)
     : [];
-  if (!photos.length || photos.length > 13) {
+  if (!diary && (!photos.length || photos.length > 13)) {
     res.status(400).json({ error: "Please add between 1 and 13 photos." });
     return;
   }
   try {
     const stripe = await getUncachableStripeClient();
     const token = crypto.randomBytes(16).toString("hex");
-    const pages = Array.from({ length: 13 }, (_, i) => photos[i % photos.length]);
+    let pages: string[];
+    if (diary) {
+      const made = await diaryPages(diary, getCleanPreview);
+      if (!made) {
+        res.status(410).json({ expired: true, error: "Some of your pictures have timed out. Please paint them again (it's free), then buy." });
+        return;
+      }
+      pages = made;
+    } else {
+      pages = Array.from({ length: 13 }, (_, i) => photos[i % photos.length]);
+    }
     for (let i = 0; i < pages.length; i++) await storePhoto(`${token}-${i}`, pages[i]);
 
     const price = isUS ? US_SKU_PRICES[sku] : undefined;

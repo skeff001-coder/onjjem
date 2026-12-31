@@ -13,7 +13,7 @@ import sharp from "sharp";
 import { db } from "@workspace/db";
 import { sql } from "drizzle-orm";
 import { getUncachableStripeClient } from "../stripeClient";
-import { generateCartoon, getCleanPreview } from "./cartoonify";
+import { generateCartoon, generateTogether, getCleanPreview, readTogether } from "./cartoonify";
 import { sendRawEmail, sendAdminText } from "../email/mailer";
 import { SITE, esc, p, button, codeBox, lightEmail, ukToday, ukHour, addDays, isDay, niceDay, personalTenPercent, clientIp, dailyLimit } from "../email/light";
 import { logger } from "../lib/logger";
@@ -25,7 +25,7 @@ export const PACKS: Record<number, number> = { 1: 199, 3: 499, 5: 699 };
 const KEEP_DAYS = 60; // how long the download page works
 const gbp = (pence: number) => "£" + (pence / 100).toFixed(2);
 const packName = (n: number) => (n === 1 ? "Your cartoon" : `${n} cartoons`);
-const STYLES = new Set(["", "royal"]);
+const STYLES = new Set(["", "royal", "storybook", "together"]); // together = two photos in one Storybook picture
 
 type Pack = { id: string; session_id: string | null; size: number; used: number; status: string; email: string | null; amount: number };
 type PackItem = { id: string; pack_id: string; style: string; image_b64: string; can_redraw: boolean; n: number };
@@ -176,7 +176,7 @@ router.get("/cartoon-pack/:id", async (req: Request, res: Response) => {
     const today = ukToday();
     res.set("Cache-Control", "no-store").json({
       paid: true, size: pack.size, left: pack.size - pack.used, email: mask(pack.email), value: pack.amount / 100,
-      items: items.map((i) => ({ id: i.id, canRedraw: i.can_redraw, sealed: caps.find((c) => c.item_id === i.id) ? niceDay(caps.find((c) => c.item_id === i.id)!.open_on, true) : null })),
+      items: items.map((i) => ({ id: i.id, style: i.style, canRedraw: i.can_redraw, sealed: caps.find((c) => c.item_id === i.id) ? niceDay(caps.find((c) => c.item_id === i.id)!.open_on, true) : null })),
       capsule: { min: addDays(today, 1), max: addDays(today, 366) },
     });
   } catch (err) {
@@ -205,7 +205,9 @@ router.post("/cartoon-pack/:id/draw", async (req: Request, res: Response) => {
   const b = (req.body ?? {}) as Record<string, unknown>;
   const m = /^data:(image\/[a-z+]+);base64,([A-Za-z0-9+/=]+)$/.exec(String(b.photo ?? ""));
   if (!m || m[2].length > 12_000_000) { res.status(400).json({ error: "Please choose a photo (JPG or PNG)." }); return; }
-  const style = STYLES.has(String(b.style ?? "")) ? String(b.style ?? "") : "";
+  const together = readTogether(b); // two photos in one picture
+  if (together && "error" in together) { res.status(400).json({ error: together.error }); return; }
+  const style = together ? "together" : b.style !== "together" && STYLES.has(String(b.style ?? "")) ? String(b.style ?? "") : "";
   const redraw = okId(b.redraw) ? b.redraw : null;
   try {
     const pack = await paidPack(req.params.id);
@@ -221,7 +223,9 @@ router.post("/cartoon-pack/:id/draw", async (req: Request, res: Response) => {
       : db.execute(sql`UPDATE cartoon_packs SET used = GREATEST(used - 1, 0) WHERE id = ${pack.id}`);
 
     try {
-      const out = await generateCartoon(m[2], m[1], style || undefined);
+      const out = together
+        ? await generateTogether([{ data: m[2], mimeType: m[1] }, together.photo2], together.scene, together.details)
+        : await generateCartoon(m[2], m[1], style || undefined);
       const id = newId();
       await db.execute(sql`INSERT INTO cartoon_pack_items (id, pack_id, style, image_b64, can_redraw) VALUES (${id}, ${pack.id}, ${style}, ${await toJpeg(out.base64Image)}, ${!redraw})`);
       res.json({ ok: true, item: id });

@@ -22,6 +22,15 @@ const FIRST_TRY_MS = 40_000; // the newest tool thinks before it draws, so it ge
 const ALL_TRIES_MS = 58_000; // phones give up after a minute
 const SHAPES = ["1:1", "4:5", "5:4", "3:4", "4:3", "2:3", "3:2", "9:16", "16:9", "21:9"];
 
+// Families, babies and pets, so Google's extra checks are switched on (they are off unless you ask).
+// Its own rules protecting children are always on and can't be changed.
+export const FAMILY_SAFE = [
+  "HARM_CATEGORY_SEXUALLY_EXPLICIT",
+  "HARM_CATEGORY_HARASSMENT",
+  "HARM_CATEGORY_HATE_SPEECH",
+  "HARM_CATEGORY_DANGEROUS_CONTENT",
+].map((category) => ({ category, threshold: "BLOCK_MEDIUM_AND_ABOVE" }));
+
 export type Picture = { base64Image: string; mimeType: string; tool: string };
 
 // The shape nearest to the customer's photo, so the cartoon fits the same gifts and frames.
@@ -58,7 +67,7 @@ function warnOwner(used: string | null, why: string): void {
 
 export async function drawPicture(
   ai: GoogleGenAI,
-  request: { contents: any; shape?: string },
+  request: { contents: any; shape?: string; size?: "1K" | "2K" },
 ): Promise<Picture> {
   const started = Date.now();
   const notes: string[] = [];
@@ -77,7 +86,16 @@ export async function drawPicture(
           contents: request.contents,
           config: {
             responseModalities: ["IMAGE"],
-            ...(request.shape ? { imageConfig: { aspectRatio: request.shape } } : {}),
+            safetySettings: FAMILY_SAFE as any,
+            ...(request.shape || request.size
+              ? {
+                  imageConfig: {
+                    ...(request.shape ? { aspectRatio: request.shape } : {}),
+                    // The oldest tool only draws at one size and turns the request down if you ask for another.
+                    ...(request.size && !tool.startsWith("gemini-2") ? { imageSize: request.size } : {}),
+                  },
+                }
+              : {}),
             abortSignal: stop.signal,
           },
         }),

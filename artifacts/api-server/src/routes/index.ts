@@ -19,6 +19,7 @@ import ownerReportRouter from "./ownerReport";
 import photoLaterRouter from "./photoLater";
 import giftRemindersRouter from "./giftReminders";
 import cartoonPackRouter from "./cartoonPack";
+import storyRhymeRouter from "./storyRhyme";
 
 const router: IRouter = Router();
 router.use(healthRouter);
@@ -41,6 +42,7 @@ router.use(ownerReportRouter);
 router.use(photoLaterRouter);
 router.use(giftRemindersRouter);
 router.use(cartoonPackRouter);
+router.use(storyRhymeRouter);
 
 export default router;
 

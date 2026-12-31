@@ -2,6 +2,8 @@ import { Router, Request, Response } from "express";
 import { GoogleGenAI } from "@google/genai";
 import sharp from "sharp";
 import { drawPicture, nearestShape, PICTURE_TOOLS, type Picture } from "../lib/drawPicture";
+import { paintStorybook, cleanDetails, SCENES, type Photo } from "../lib/storybook";
+import { clientIp, dailyLimit } from "../email/light";
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from "fs";
 import { join } from "path";
 
@@ -174,7 +176,14 @@ export function getCleanPreview(id: string): { base64Image: string; mimeType: st
 const MAX_CLEAN_PER_IP_PER_DAY = 15;
 const cleanToday = new Map<string, { day: string; count: number }>();
 
+// "Combine 2 Photos": people or pets from two photos, painted together in one Storybook picture.
+export async function generateTogether(photos: Photo[], scene: string, details: string[]): Promise<Picture> {
+  return paintStorybook(getAI(), photos, { scene, details });
+}
+
 export async function generateCartoon(base64Image: string, mimeType: string, style?: string): Promise<Picture> {
+  if (style === "storybook") return paintStorybook(getAI(), [{ data: base64Image, mimeType }]);
+  if (style === "pet-diary") return paintStorybook(getAI(), [{ data: base64Image, mimeType }], { petDiary: true });
   return drawPicture(getAI(), {
     shape: await nearestShape(base64Image),
     contents: [
@@ -315,6 +324,56 @@ export async function addWatermark(base64Image: string, mimeType: string): Promi
   return watermarkedBuffer.toString("base64");
 }
 
+// Storybook pictures are twice the size, so the preview is made smaller before the mark goes on. It loads
+// quickly on a phone, and a preview that size is no use for printing.
+async function previewOf(result: Picture, storybook: boolean): Promise<{ base64Image: string; mimeType: string }> {
+  if (!storybook) return { base64Image: await addWatermark(result.base64Image, result.mimeType), mimeType: "image/png" };
+  const small = await sharp(Buffer.from(result.base64Image, "base64")).resize(1200, 1200, { fit: "inside", withoutEnlargement: true }).jpeg({ quality: 90 }).toBuffer();
+  const marked = await sharp(Buffer.from(await addWatermark(small.toString("base64"), "image/jpeg"), "base64")).jpeg({ quality: 86 }).toBuffer();
+  return { base64Image: marked.toString("base64"), mimeType: "image/jpeg" };
+}
+
+// ── Pet's Secret Diary calendar: one painted look per photo ───────────────────
+// A look is a watermarked preview. Its clean copy is kept for 2 hours (getCleanPreview), and the paid calendar
+// uses exactly those pictures. Limits: 40 looks per device per day, and 2,000 looks in total per day.
+const tooManyCalendarLooks = dailyLimit(40);
+const calendarLooksToday = { day: "", n: 0 };
+
+router.post("/calendar-look", async (req: Request, res: Response) => {
+  const { base64Image, mimeType = "image/jpeg" } = (req.body ?? {}) as { base64Image?: unknown; mimeType?: unknown };
+  if (typeof base64Image !== "string" || base64Image.length < 100 || base64Image.length > 4_000_000) {
+    res.status(400).json({ error: "Please add a photo first." });
+    return;
+  }
+  const day = new Date().toISOString().slice(0, 10);
+  if (calendarLooksToday.day !== day) { calendarLooksToday.day = day; calendarLooksToday.n = 0; }
+  if (tooManyCalendarLooks(clientIp(req as any)) || calendarLooksToday.n >= 2000) {
+    res.status(429).json({ error: "That's a lot of pictures for one day. Please try again tomorrow." });
+    return;
+  }
+  calendarLooksToday.n += 1;
+  const raw = base64Image.includes(",") ? base64Image.split(",")[1] : base64Image;
+  try {
+    const result = await generateCartoon(raw, String(mimeType).startsWith("image/") ? String(mimeType) : "image/jpeg", "pet-diary");
+    const preview = await previewOf(result, true);
+    res.json({ base64Image: preview.base64Image, mimeType: preview.mimeType, previewId: cachePreview(result) });
+  } catch (e: any) {
+    req.log.error({ err: e }, "Calendar look failed");
+    res.status(e?.noImage ? 422 : 500).json({ noImage: !!e?.noImage, error: "We couldn't paint that picture. Please try another photo." });
+  }
+});
+
+// Reads the second photo, scene and special details for "Combine 2 Photos".
+export type Together = { photo2: Photo; scene: string; details: string[] };
+export function readTogether(b: Record<string, unknown>): Together | { error: string } | null {
+  if (b.photo2 === undefined || b.photo2 === null) return null;
+  const m = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/.exec(String(b.photo2));
+  if (!m || m[2].length > 12_000_000) return { error: "Please choose a second photo (JPG or PNG)." };
+  const details = cleanDetails(b.details);
+  if (!details) return { error: "We can't add one of those special details. Please try something family-friendly, like a flat cap or a red robin." };
+  return { photo2: { mimeType: m[1], data: m[2] }, scene: SCENES[String(b.scene)] ? String(b.scene) : "garden", details };
+}
+
 // Owner only: /api/cartoon-clean?key=... shows the latest clean (no watermark) previews from the last 2 hours.
 router.get("/cartoon-clean", (req: Request, res: Response) => {
   const want = String(process.env.GIVEAWAY_KEY ?? "").replace(/\s+/g, "").toLowerCase();
@@ -325,7 +384,7 @@ router.get("/cartoon-clean", (req: Request, res: Response) => {
 });
 
 router.post("/cartoonify", async (req: Request, res: Response) => {
-  const { base64Image, mimeType = "image/jpeg", email, watermark, style, previewId, web } = req.body as {
+  const { base64Image, mimeType = "image/jpeg", email, watermark, style, previewId, web, exact } = req.body as {
     base64Image?: string;
     mimeType?: string;
     email?: string;
@@ -333,6 +392,7 @@ router.post("/cartoonify", async (req: Request, res: Response) => {
     style?: string;
     previewId?: string;
     web?: boolean; // sent by onjjem.com, which counts each phone's free looks itself
+    exact?: boolean; // only the picture they've already seen will do: never draw a new one instead
   };
 
   // Final (paid) version of a preview the customer already approved: return
@@ -341,6 +401,10 @@ router.post("/cartoonify", async (req: Request, res: Response) => {
     const cached = previewCache.get(previewId);
     if (cached) {
       res.json({ base64Image: cached.base64Image, mimeType: cached.mimeType });
+      return;
+    }
+    if (exact) {
+      res.status(410).json({ expired: true, error: "That picture has timed out. Please make it again. It's free." });
       return;
     }
   }
@@ -355,6 +419,12 @@ router.post("/cartoonify", async (req: Request, res: Response) => {
   const rawBase64Image = base64Image.includes(",")
     ? base64Image.split(",")[1]
     : base64Image;
+
+  const together = readTogether(req.body ?? {});
+  if (together && "error" in together) {
+    res.status(400).json({ error: together.error });
+    return;
+  }
 
   // If this is a free preview request, enforce up to 2 tries per email
   // (their first go, plus one retry) AND a per-IP daily cap, so someone
@@ -399,18 +469,20 @@ router.post("/cartoonify", async (req: Request, res: Response) => {
   }
 
   try {
-    const result = await generateCartoon(rawBase64Image, mimeType, style);
+    const result = together
+      ? await generateTogether([{ data: rawBase64Image, mimeType }, together.photo2], together.scene, together.details)
+      : await generateCartoon(rawBase64Image, mimeType, style);
 
     if (watermark) {
-      const watermarkedBase64 = await addWatermark(result.base64Image, result.mimeType);
+      const preview = await previewOf(result, !!together || style === "storybook");
       if (!webLook) {
         if (email) recordEmailPreview(email);
         const ip = (req.headers["x-forwarded-for"] as string)?.split(",")[0]?.trim() || req.ip || "unknown";
         recordIpPreview(ip);
       }
       res.json({
-        base64Image: watermarkedBase64,
-        mimeType: "image/png",
+        base64Image: preview.base64Image,
+        mimeType: preview.mimeType,
         previewId: cachePreview(result),
         retriesLeft: remaining - 1, // how many more tries after this one
       });
