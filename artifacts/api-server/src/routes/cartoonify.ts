@@ -306,12 +306,15 @@ export async function addWatermark(base64Image: string, mimeType: string): Promi
   const width = meta.width ?? 800;
   const height = meta.height ?? 800;
 
-  const scale = (Math.hypot(width, height) * 0.72) / ONJJEM_PATH_W;
+  const diagonal = Math.hypot(width, height);
+  const scale = (diagonal * 0.72) / ONJJEM_PATH_W;
   const angle = (-Math.atan2(height, width) * 180) / Math.PI;
+  // White on its own almost disappears on a pale watercolour, so the letters have a soft dark edge as well.
+  const edge = (diagonal * 0.0026) / scale;
   const watermarkSvg = `
     <svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">
       <g transform="translate(${width / 2} ${height / 2}) rotate(${angle}) scale(${scale}) translate(${-ONJJEM_PATH_W / 2} ${-ONJJEM_PATH_H / 2 - 20})">
-        <path d="${ONJJEM_PATH}" fill="rgba(255,255,255,0.28)" stroke="rgba(0,0,0,0.15)" stroke-width="${2 / scale}"/>
+        <path d="${ONJJEM_PATH}" fill="rgba(255,255,255,0.42)" stroke="rgba(60,42,30,0.42)" stroke-width="${edge}"/>
       </g>
     </svg>
   `;
