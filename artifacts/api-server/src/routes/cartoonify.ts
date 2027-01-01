@@ -296,9 +296,9 @@ export async function addCornerBadge(base64Image: string): Promise<{ base64Image
   return { base64Image: out.toString("base64"), mimeType: "image/jpeg" };
 }
 
-// One large, semi-transparent "ONJJEM" across the middle of the free preview,
-// corner to corner. The customer can still clearly see their cartoon, but the
-// preview can't be used for printing.
+// The name in straight diagonal lines across the free preview, repeated edge to edge along each line.
+// Faces stay clear, the mark can't be cropped out in one piece, and pale, bright and dark pictures all show it.
+// This is the mark on the preview only. The paid, full-quality picture is made separately and has no mark.
 export async function addWatermark(base64Image: string, mimeType: string): Promise<string> {
   const inputBuffer = Buffer.from(base64Image, "base64");
   const image = sharp(inputBuffer);
@@ -307,15 +307,30 @@ export async function addWatermark(base64Image: string, mimeType: string): Promi
   const height = meta.height ?? 800;
 
   const diagonal = Math.hypot(width, height);
-  const scale = (diagonal * 0.72) / ONJJEM_PATH_W;
   const angle = (-Math.atan2(height, width) * 180) / Math.PI;
-  // White on its own almost disappears on a pale watercolour, so the letters have a soft dark edge as well.
-  const edge = (diagonal * 0.0026) / scale;
+  const scale = (diagonal * 0.06) / ONJJEM_PATH_W; // one ONJJEM is 6% of the picture's diagonal
+  const step = diagonal * 0.078; // distance from one ONJJEM to the next along a line
+  const rowGap = diagonal * 0.09; // distance between lines
+  const cols = Math.ceil(diagonal / step) + 2;
+  const rows = Math.ceil(diagonal / rowGap) + 2;
+  // A thin dark edge keeps the white letters visible on pale pictures.
+  const edge = (1.2 / scale).toFixed(3);
+
+  let marks = "";
+  for (let r = -rows; r <= rows; r++) {
+    for (let c = -cols; c <= cols; c++) {
+      const x = (c * step).toFixed(1);
+      const y = (r * rowGap).toFixed(1);
+      marks += `<use href="#m" transform="translate(${x} ${y}) scale(${scale.toFixed(5)}) translate(${-ONJJEM_PATH_W / 2} ${-ONJJEM_PATH_H / 2})"/>`;
+    }
+  }
+
   const watermarkSvg = `
-    <svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">
-      <g transform="translate(${width / 2} ${height / 2}) rotate(${angle}) scale(${scale}) translate(${-ONJJEM_PATH_W / 2} ${-ONJJEM_PATH_H / 2 - 20})">
-        <path d="${ONJJEM_PATH}" fill="rgba(255,255,255,0.42)" stroke="rgba(60,42,30,0.42)" stroke-width="${edge}"/>
-      </g>
+    <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${width}" height="${height}">
+      <defs>
+        <path id="m" d="${ONJJEM_PATH}" fill="rgba(255,255,255,0.26)" stroke="rgba(60,42,30,0.22)" stroke-width="${edge}"/>
+      </defs>
+      <g transform="translate(${width / 2} ${height / 2}) rotate(${angle})">${marks}</g>
     </svg>
   `;
 
