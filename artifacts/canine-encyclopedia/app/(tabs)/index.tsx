@@ -135,7 +135,6 @@ function useScannerDefs(): ScannerDef[] {
           "Fun trick-training ideas for your dog",
           "How old your dog really is, in human years",
           "3 cartoon artworks of your dog",
-          "15% off real mugs, cards & canvases at ONJJEM.com",
         ],
         icon: "layers-outline",
         color: "#d4af37",
@@ -1131,10 +1130,6 @@ function MugCardMockup({ imageBase64, mimeType }: { imageBase64: string; mimeTyp
         </View>
       </View>
 
-      <View style={{ backgroundColor: "#e3a93c", borderRadius: 999, paddingHorizontal: 12, paddingVertical: 5 }}>
-        <Text style={{ fontSize: 11, fontFamily: "Inter_700Bold", color: "#2e2013" }}>15% OFF APP EXCLUSIVE APPLIED</Text>
-      </View>
-
       <TouchableOpacity
         onPress={handleOrder}
         disabled={saving}
@@ -1185,9 +1180,6 @@ function OnjjemGiftTeaser() {
           Put your poster on a real mug or greeting card
         </Text>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginTop: 4 }}>
-          <View style={{ backgroundColor: "#e3a93c", borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 }}>
-            <Text style={{ fontSize: 10, fontFamily: "Inter_700Bold", color: "#2e2013" }}>15% OFF</Text>
-          </View>
           <Text style={{ fontSize: 11, fontFamily: "Inter_400Regular", color: "#8a7259" }}>onjjem.com</Text>
         </View>
       </View>
@@ -1414,6 +1406,18 @@ export default function ScannerScreen() {
       setCartoonUsesLoaded(true);
     })();
   }, []);
+
+  // Unlock Everything includes 3 cartoons. Give them once, to new buyers,
+  // restores and people who bought before there was a button for them.
+  // A used-up balance is stored as "0", so this never refills it.
+  useEffect(() => {
+    if (!hasCartoon || !cartoonUsesLoaded) return;
+    (async () => {
+      if ((await AsyncStorage.getItem("wud_cartoon_paid_uses")) !== null) return;
+      await AsyncStorage.setItem("wud_cartoon_paid_uses", "3");
+      setCartoonUsesRemaining(3);
+    })();
+  }, [hasCartoon, cartoonUsesLoaded]);
 
   // Movie Poster uses — same "3 per purchase (or free re-unlock top-up)"
   // pattern as Cartoonify above, but tracked separately. Kept separate
@@ -2319,17 +2323,29 @@ export default function ScannerScreen() {
           <View style={styles.stylePickerSheet}>
             <View style={styles.nameHandle} />
             <Text style={styles.stylePickerTitle}>Your Dog's Full Story</Text>
-            <Text style={styles.stylePickerSubtitle}>Choose which report to view</Text>
+            <Text style={styles.stylePickerSubtitle}>Choose what to open</Text>
             {[
               { id: "mixed_dna" as const, label: "Mixed Breed DNA", icon: "git-merge-outline" },
               { id: "age_calc" as const, label: "Age Calculator", icon: "hourglass-outline" },
               { id: "personality" as const, label: "Personality Matcher", icon: "happy-outline" },
+              { id: "cartoon" as const, label: `Cartoon Artwork (${cartoonUsesRemaining} left)`, icon: "color-palette-outline" },
+              { id: "health_guide" as const, label: "Health & Care Guide", icon: "medkit-outline" },
+              { id: "trick_trainer" as const, label: "Trick Training Ideas", icon: "ribbon-outline" },
             ].map((opt) => (
               <TouchableOpacity
                 key={opt.id}
                 style={styles.styleOptionRow}
                 onPress={async () => {
                   setStoryPickerVisible(false);
+                  if (opt.id === "cartoon") {
+                    if (cartoonUsesRemaining <= 0) {
+                      Alert.alert("All cartoons used", "You've made all 3 of your cartoons.");
+                      return;
+                    }
+                    // Let this sheet close before opening the style sheet.
+                    setTimeout(() => setStylePickerVisible(true), 400);
+                    return;
+                  }
                   const photo = await getReusablePhoto();
                   if (photo) {
                     processImage(photo.uri, photo.base64, photo.mimeType, opt.id);

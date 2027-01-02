@@ -15,9 +15,9 @@ interface ProductMockupProps {
 }
 
 const PRODUCTS = {
-  mug: { label: "Magic Mug", price: "£13.99", url: "https://onjjem.com/product/photo-mugs" },
-  magnet: { label: "Fridge Magnet", price: "From £6.99", url: "https://onjjem.com/product/photo-magnets" },
-  canvas: { label: "Eco Canvas", price: "From £16.99", url: "https://onjjem.com/product/eco-rolled-canvas" },
+  mug: { label: "Magic Mug", price: "£14.99", url: "https://onjjem.com/mug" },
+  magnet: { label: "Fridge Magnet", price: "From £7.49", url: "https://onjjem.com/magnets" },
+  canvas: { label: "Photo Canvas", price: "From £19.99", url: "https://onjjem.com/canvas" },
 } as const;
 
 // ── Bending the photo ──
