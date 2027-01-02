@@ -168,12 +168,13 @@ export default function GameScreen({ route, navigation }: ScreenProps<'Game'>) {
     const g = engine.current!;
     const f = fx.current;
     const kick = (n: number) => { shake.current = Math.max(shake.current, n); };
+    const clear = g.py - 40 > top + 92 ? g.py - 40 : g.py + 128; // above the ride, or below it near the top, never over it
     switch (e.t) {
       case 'near':
         buzz.tap();
         edges.current?.near();
         f?.burst(e.x, e.y, ['#FFFFFF', '#3DF3FF', ride.glow], 0.6);
-        f?.pop(g.px + 34, g.py - 40, { text: `+${e.points} CLOSE CALL!`, sub: e.combo > 1 ? `COMBO x${e.combo}` : undefined, color: e.combo > 2 ? '#FFD23F' : '#5CF6FF', size: 23 + e.combo * 1.5 });
+        f?.pop(g.px + 34, clear, { text: `+${e.points} CLOSE CALL!`, sub: e.combo > 1 ? `COMBO x${e.combo}` : undefined, color: e.combo > 2 ? '#FFD23F' : '#5CF6FF', size: 22 + e.combo * 1.2 });
         break;
       case 'goal':
         buzz.light();
@@ -205,7 +206,7 @@ export default function GameScreen({ route, navigation }: ScreenProps<'Game'>) {
         buzz.heavy();
         f?.burst(e.x, e.y, e.by === 'shield' ? POWER_ART.shield.sparks : POWER_ART.twin.sparks, 1.05);
         f?.wave(g.px, g.py, e.by === 'shield' ? '#2BFFA0' : '#B06BFF', 260);
-        f?.pop(g.px + 30, g.py - 42, { text: e.by === 'shield' ? 'SHIELD HIT!' : 'TWIN SAVED YOU!', color: e.by === 'shield' ? '#7CFFC8' : '#D9BBFF', size: 21 });
+        f?.pop(g.px + 30, clear, { text: e.by === 'shield' ? 'SHIELD HIT!' : 'TWIN SAVED YOU!', color: e.by === 'shield' ? '#7CFFC8' : '#D9BBFF', size: 21 });
         kick(9);
         if (e.by === 'shield') bubbleUntil.current = time.current + 520;
         settle();
@@ -277,8 +278,8 @@ export default function GameScreen({ route, navigation }: ScreenProps<'Game'>) {
     const swoosh = live ? Math.min(1, (Math.abs(g.vx) + Math.abs(g.vy)) * 1.9) : 0;
     glow.current += (swoosh - glow.current) * Math.min(1, dt / (swoosh > glow.current ? 60 : 380));
     trail.current?.push(t, g.px + (ride.jet.x - RIDE_CX) * K - 4, y + (ride.jet.y - RIDE_CY) * K, dead ? 0 : Math.min(1, 0.22 + boost * 0.5 + glow.current * 0.7));
-    if (g.twin) { shown.current.add('twin'); place(twin.current, g.px + TWIN_DX, g.twinY + bob, g.tilt * 0.8, 1, 1, 0.92); }
-    else if (shown.current.delete('twin')) park(twin.current);
+    if (g.twin) { shown.current.add('wingman'); place(twin.current, g.px + TWIN_DX, g.twinY + bob, g.tilt * 0.8, 1, 1, 0.92); }
+    else if (shown.current.delete('wingman')) park(twin.current); // not 'twin': that is the pick-up
 
     g.obstacles.forEach((q, i) => {
       const key = `f${i}`;
@@ -448,7 +449,7 @@ export default function GameScreen({ route, navigation }: ScreenProps<'Game'>) {
       <View ref={stage} pointerEvents="none" style={StyleSheet.absoluteFill}>
         <SpeedLines ref={lines} width={W} top={top - 40} bottom={bottom} />
         {sprites}
-        <Fx ref={fx} width={W} />
+        <Fx ref={fx} width={W} top={top} />
       </View>
       <Edges ref={edges} calm={calm} />
 

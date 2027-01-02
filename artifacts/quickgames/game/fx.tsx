@@ -107,6 +107,7 @@ const Wave = forwardRef<WaveHandle>(function Wave(_, ref) {
 // ───────────────────── Score pop-ups ─────────────────────
 
 const POPUPS = 5;
+const RISE = 62; // how far a message floats up
 type Pop = { text: string; sub?: string; color: string; size: number };
 type PopHandle = { show(x: number, y: number, p: Pop): void };
 
@@ -125,10 +126,10 @@ const Popup = forwardRef<PopHandle>(function Popup(_, ref) {
     <View ref={wrap} style={styles.point}>
       <Animated.View
         style={{
-          position: 'absolute', width: 280, left: -140, top: -34, alignItems: 'center',
+          position: 'absolute', width: 340, left: -170, top: -34, alignItems: 'center',
           opacity: t.interpolate({ inputRange: [0, 0.06, 0.72, 1], outputRange: [0, 1, 1, 0] }),
           transform: [
-            { translateY: t.interpolate({ inputRange: [0, 1], outputRange: [0, -62] }) },
+            { translateY: t.interpolate({ inputRange: [0, 1], outputRange: [0, -RISE] }) },
             { scale: t.interpolate({ inputRange: [0, 0.12, 0.24, 1], outputRange: [0.4, 1.22, 1, 1] }) },
           ],
         }}
@@ -155,16 +156,29 @@ export type FxHandle = {
 };
 
 export const Fx = React.memo(
-  forwardRef<FxHandle, { width: number }>(function Fx({ width }, ref) {
+  forwardRef<FxHandle, { width: number; top: number }>(function Fx({ width, top }, ref) {
     const bursts = useRef<(BurstHandle | null)[]>([]);
     const waves = useRef<(WaveHandle | null)[]>([]);
     const pops = useRef<(PopHandle | null)[]>([]);
     const next = useRef({ b: 0, w: 0, p: 0 });
+    const last = useRef({ t: 0, x: 0, y: 0 });
     useImperativeHandle(ref, () => ({
       burst(x, y, colors, power = 1) { bursts.current[next.current.b++ % BURSTS]?.fire(x, y, colors, power); },
       wave(x, y, color, size = 200) { waves.current[next.current.w++ % 3]?.fire(x, y, color, size); },
-      pop(x, y, p) { pops.current[next.current.p++ % POPUPS]?.show(Math.max(118, Math.min(width - 118, x)), y, p); },
-    }), [width]);
+      pop(x, y, p) {
+        // keep the whole message on screen, and never print one big message over another
+        const half = Math.min(width / 2, p.size * p.text.length * 0.3 + 12);
+        const at = Math.max(half, Math.min(width - half, x));
+        y = Math.max(top + RISE + (p.sub ? 30 : 22), y); // it floats up, but never over the score
+        if (p.size > 20) {
+          const l = last.current;
+          const now = Date.now();
+          if (now - l.t < 600 && Math.abs(at - l.x) < 190 && Math.abs(y - l.y) < 50) y = l.y + 52;
+          last.current = { t: now, x: at, y };
+        }
+        pops.current[next.current.p++ % POPUPS]?.show(at, y, p);
+      },
+    }), [width, top]);
     return (
       <View pointerEvents="none" style={StyleSheet.absoluteFill}>
         {[0, 1, 2].map((i) => <Wave key={i} ref={(r) => { waves.current[i] = r; }} />)}
