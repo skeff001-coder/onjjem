@@ -1,9 +1,16 @@
+export interface VibeReport {
+  primaryPercent: number; // 50–99, share of the primary breed
+  chaosLabel: string; // funny made-up "breed" for the remainder
+  wantedFor: string; // the "crime" this dog is wanted for
+  archetype: string; // Reality TV cast tag, e.g. "The Dramatic Villain"
+}
+
 export interface BreedScanResult {
   breed: string;
   confidence: string;
   mixBreeds?: string[];
   isMix: boolean;
-  
+  vibeReport?: VibeReport; // absent for older scans and when the AI returns nothing usable
 }
 export interface BreedKnowledge {
   breed: string;
@@ -47,7 +54,7 @@ export interface BreedKnowledge {
   mapHighlight: string;
 }
 
-function getApiBase(): string {
+export function getApiBase(): string {
   const domain = process.env.EXPO_PUBLIC_DOMAIN;
   if (!domain) throw new Error("EXPO_PUBLIC_DOMAIN is not set");
   return `https://${domain}`;
@@ -261,21 +268,55 @@ export async function getTrickTrainer(breed: string, dogName?: string): Promise<
 }
 
 export interface InnerVoiceResult {
-  voice: string;
+  voice: string; // the whole script as one string (also what older app versions read)
+  lines?: string[]; // the script split into short caption beats
   mood: string;
   emoji: string;
 }
 
-export async function getInnerVoice(breed: string, dogName?: string): Promise<InnerVoiceResult> {
+export async function getInnerVoice(
+  breed: string,
+  dogName?: string,
+  options?: { persona?: string; base64Image?: string; mimeType?: string },
+): Promise<InnerVoiceResult> {
   const response = await fetch(`${getApiBase()}/api/inner-voice`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ breed, dogName }),
+    body: JSON.stringify({ breed, dogName, ...options }),
   });
   if (!response.ok) {
     const err = await response.json().catch(() => ({}));
     throw new Error(`${(err as any)?.error ?? "Inner voice failed"}: ${(err as any)?.details ?? `status ${response.status}`}`);
   }
+  return response.json();
+}
+
+export async function startEpisodeVideo(body: {
+  base64Image: string;
+  lines: string[];
+  persona: string;
+  dogName?: string;
+}): Promise<string> {
+  const response = await fetch(`${getApiBase()}/api/generate-episode-video`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  const data: any = await response.json().catch(() => ({}));
+  if (!response.ok || !data.id) throw new Error(data.details ?? "The video couldn't be started.");
+  return data.id;
+}
+
+export interface EpisodeStatus {
+  status: "working" | "ready" | "failed";
+  voiced?: boolean;
+  url?: string;
+  error?: string;
+}
+
+export async function getEpisodeStatus(id: string): Promise<EpisodeStatus> {
+  const response = await fetch(`${getApiBase()}/api/episode-video/${id}`);
+  if (!response.ok && response.status !== 404) throw new Error(`status ${response.status}`);
   return response.json();
 }
 

@@ -286,7 +286,7 @@ function ScannerHeader({
             <Text style={{ fontSize: 11, fontFamily: "Inter_700Bold", color: INK }}>✨ AI Movie Poster in 10s</Text>
           </View>
 
-          {/* Floating pill: Christmas Edition — doubles as a shortcut into the festive flow */}
+          {/* Floating pill: Cosy Scene — shortcut into the poster flow with the cosy-home scene switched on */}
           <TouchableOpacity
             onPress={onFestivePress}
             activeOpacity={0.85}
@@ -299,7 +299,7 @@ function ScannerHeader({
               ...sticker(2),
             }}
           >
-            <Text style={{ fontSize: 11, fontFamily: "Inter_700Bold", color: INK }}>🎄 Christmas Edition</Text>
+            <Text style={{ fontSize: 11, fontFamily: "Inter_700Bold", color: INK }}>🛋️ Cosy Scene</Text>
           </TouchableOpacity>
         </Animated.View>
 
@@ -1299,7 +1299,7 @@ function OnjjemGiftTeaser() {
           FROM ONJJEM, OUR SISTER COMPANY
         </Text>
         <Text style={{ fontSize: 13.5, fontFamily: "Inter_700Bold", color: "#3b2a1d" }}>
-          Put your poster on a real mug or Christmas card
+          Put your poster on a real mug or greeting card
         </Text>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginTop: 4 }}>
           <View style={{ backgroundColor: "#e3a93c", borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 }}>
@@ -1455,7 +1455,7 @@ export default function ScannerScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { gallery, addToGallery, setCurrentScan, setCurrentPhotoUri, setCurrentKnowledge, setCurrentDogName, cacheKnowledge } = useApp();
+  const { gallery, addToGallery, setCurrentScan, setCurrentPhotoUri, setCurrentKnowledge, setCurrentDogName, setCurrentGalleryId, cacheKnowledge } = useApp();
   const {
     hasMixedBreed,
     hasAgeCalc,
@@ -2029,6 +2029,7 @@ export default function ScannerScreen() {
     if (!pendingScan || !pendingGalleryId || !scannedUri) return;
     const name = dogName.trim();
     setCurrentDogName(name);
+    setCurrentGalleryId(pendingGalleryId);
     setCurrentScan(pendingScan);
     setCurrentPhotoUri(scannedUri);
     const savedUri = await persistPhoto(scannedUri, pendingGalleryId);
@@ -2039,6 +2040,7 @@ export default function ScannerScreen() {
       dogName: name || undefined,
       isMix: pendingScan.isMix,
       mixBreeds: pendingScan.mixBreeds,
+      vibeReport: pendingScan.vibeReport,
       timestamp: Date.now(),
       hasDeepKnowledge: false,
     });
@@ -2206,9 +2208,9 @@ export default function ScannerScreen() {
           >
             {/* Header — now the full visual-first hero: poster mockup,
                 headline, and the two primary action buttons. The old
-                separate Christmas banner and the small Movie Poster list
-                row are both folded into this hero (the floating "Christmas
-                Edition" pill and the primary button respectively), so
+                separate seasonal banner and the small Movie Poster list
+                row are both folded into this hero (the floating "Cosy
+                Scene" pill and the primary button respectively), so
                 they've been removed rather than left as redundant clutter. */}
             <ScannerHeader
               onScanPress={() => {
@@ -2244,6 +2246,12 @@ export default function ScannerScreen() {
             {/* ONJJEM Gift Card */}
             <OnjjemGiftTeaser />
           </ScrollView>
+
+          {/* Opaque cover behind the iOS status bar so the scrolling hero never runs under the clock */}
+          <View
+            pointerEvents="none"
+            style={{ position: "absolute", top: 0, left: 0, right: 0, height: topPad, backgroundColor: colors.background, zIndex: 40 }}
+          />
 
           {/* Scanning overlay */}
           {phase === "scanning" && (
@@ -2544,9 +2552,9 @@ export default function ScannerScreen() {
                   }}
                 >
                   <View style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 8 }}>
-                    <Text style={{ fontSize: 18 }}>🎄</Text>
+                    <Text style={{ fontSize: 18 }}>🛋️</Text>
                     <Text style={{ fontSize: 13, fontFamily: "Inter_600SemiBold", color: colors.foreground, flex: 1 }}>
-                      Festive Christmas Scene
+                      Cosy Home Scene
                     </Text>
                   </View>
                   <Switch

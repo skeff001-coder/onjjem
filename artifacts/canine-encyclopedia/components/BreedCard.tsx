@@ -11,6 +11,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useColors } from "@/hooks/useColors";
 import type { GalleryEntry } from "@/context/AppContext";
 import { resolvePhoto } from "@/lib/photoStore";
+import { getPersona } from "@/lib/voicePersonas";
 
 const { width } = Dimensions.get("window");
 const CARD_WIDTH = (width - 48) / 2;
@@ -46,6 +47,11 @@ export function BreedCard({ entry, onPress, onLongPress }: BreedCardProps) {
           </View>
         )}
       </View>
+      {entry.voicePersona ? (
+        <View style={styles.personaBadge} accessibilityLabel={`Voice: ${getPersona(entry.voicePersona).label}`}>
+          <Text style={styles.personaEmoji}>{getPersona(entry.voicePersona).emoji}</Text>
+        </View>
+      ) : null}
       <View style={styles.info}>
         {entry.dogName ? (
           <Text style={[styles.dogName, { color: colors.gold }]} numberOfLines={1}>
@@ -89,6 +95,20 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  personaBadge: {
+    position: "absolute",
+    top: 8,
+    left: 8,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    borderWidth: 2,
+    borderColor: "#2b1a10",
+    backgroundColor: "#ffc933",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  personaEmoji: { fontSize: 18 },
   info: {
     padding: 10,
   },

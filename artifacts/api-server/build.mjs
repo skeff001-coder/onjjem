@@ -32,6 +32,7 @@ async function buildAll() {
       "stripe",
       "stripe-replit-sync",
       "sharp",
+      "@ffmpeg-installer/*",
       "replicate",
       "multer",
       "heic-convert",

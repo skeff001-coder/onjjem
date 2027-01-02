@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useState, useCallback } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useEffect } from "react";
-import type { BreedScanResult, BreedKnowledge } from "@/lib/gemini";
+import type { BreedScanResult, BreedKnowledge, VibeReport } from "@/lib/gemini";
 
 export interface GalleryEntry {
   id: string;
@@ -12,6 +12,8 @@ export interface GalleryEntry {
   mixBreeds?: string[];
   timestamp: number;
   hasDeepKnowledge: boolean;
+  vibeReport?: VibeReport;
+  voicePersona?: string; // permanent Inner Voice persona for this dog (see lib/voicePersonas.ts)
 }
 
 interface AppContextValue {
@@ -19,6 +21,9 @@ interface AppContextValue {
   addToGallery: (entry: GalleryEntry) => Promise<void>;
   removeFromGallery: (id: string) => Promise<void>;
   updateDogName: (id: string, name: string) => Promise<void>;
+  updateVoicePersona: (id: string, persona: string) => Promise<void>;
+  currentGalleryId: string | null;
+  setCurrentGalleryId: (id: string | null) => void;
   currentScan: BreedScanResult | null;
   setCurrentScan: (scan: BreedScanResult | null) => void;
   currentPhotoUri: string | null;
@@ -42,6 +47,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [currentScan, setCurrentScan] = useState<BreedScanResult | null>(null);
   const [currentPhotoUri, setCurrentPhotoUri] = useState<string | null>(null);
   const [currentDogName, setCurrentDogName] = useState("");
+  const [currentGalleryId, setCurrentGalleryId] = useState<string | null>(null);
   const [currentKnowledge, setCurrentKnowledge] = useState<BreedKnowledge | null>(null);
   const [selectedGalleryEntry, setSelectedGalleryEntry] = useState<GalleryEntry | null>(null);
   const [knowledgeCache, setKnowledgeCache] = useState<Record<string, BreedKnowledge>>({});
@@ -80,6 +86,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
+  const updateVoicePersona = useCallback(async (id: string, persona: string) => {
+    setGallery((prev) => {
+      const next = prev.map((e) => (e.id === id ? { ...e, voicePersona: persona } : e));
+      AsyncStorage.setItem(GALLERY_STORAGE_KEY, JSON.stringify(next));
+      return next;
+    });
+  }, []);
+
   const cacheKnowledge = useCallback((breed: string, knowledge: BreedKnowledge) => {
     setKnowledgeCache((prev) => ({ ...prev, [breed]: knowledge }));
   }, []);
@@ -91,6 +105,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         addToGallery,
         removeFromGallery,
         updateDogName,
+        updateVoicePersona,
+        currentGalleryId,
+        setCurrentGalleryId,
         currentScan,
         setCurrentScan,
         currentPhotoUri,

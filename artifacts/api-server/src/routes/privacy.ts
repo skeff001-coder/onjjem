@@ -125,7 +125,7 @@ router.get("/privacy", (_req, res) => {
     </div>
 
     <h1>Privacy Policy</h1>
-    <p class="updated">Last updated: 26 November 2026</p>
+    <p class="updated">Last updated: 2 January 2027</p>
 
     <div class="card">
       <h2>The Short Version</h2>
@@ -139,14 +139,20 @@ router.get("/privacy", (_req, res) => {
     <div class="card">
       <h2>Photos &amp; Breed Scanning</h2>
       <p>
-        When you scan a dog photo, or create a cartoon or movie poster, the image
+        When you scan a dog photo, use Dog's Inner Voice, or create a cartoon or movie poster, the image
         is sent to Google's Gemini API solely to produce that result (breed
-        identification, personality and health guides, cartoon or poster artwork).
-        Our server does not store or retain your photos. Google's own privacy policy governs how Gemini
+        identification, personality and health guides, Inner Voice scripts, cartoon or poster artwork).
+        Our server does not keep your photos, apart from the short-lived videos described below. Google's own privacy policy governs how Gemini
         processes requests — see <a href="https://policies.google.com/privacy" target="_blank">policies.google.com/privacy</a>.
       </p>
       <p>
-        Your scanned photos and your dog's name are stored only on your device,
+        If you tap Share Video, your dog's photo, name and the Inner Voice script are sent to
+        our server to make the video, and the script is sent to Google's Gemini API to create
+        the voiceover. The photo and finished video are held temporarily at a private, random
+        web address so your phone can download the video, and are deleted about 20 minutes later.
+      </p>
+      <p>
+        Apart from that, your scanned photos and your dog's name are stored only on your device,
         inside the app's local storage. Uninstalling the app removes all of this data.
       </p>
     </div>

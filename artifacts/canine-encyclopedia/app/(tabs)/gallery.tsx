@@ -18,6 +18,7 @@ import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import * as WebBrowser from "expo-web-browser";
+import { resolvePhoto } from "@/lib/photoStore";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useColors } from "@/hooks/useColors";
 import { useApp, type GalleryEntry } from "@/context/AppContext";
@@ -85,7 +86,7 @@ export default function GalleryScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { gallery, removeFromGallery, setCurrentKnowledge, setCurrentScan, setCurrentDogName, knowledgeCache } = useApp();
+  const { gallery, removeFromGallery, setCurrentKnowledge, setCurrentScan, setCurrentDogName, setCurrentPhotoUri, setCurrentGalleryId, knowledgeCache } = useApp();
   const { hasMixedBreed } = useSubscription();
 
   const isWeb = Platform.OS === "web";
@@ -98,7 +99,9 @@ export default function GalleryScreen() {
     const cachedKnowledge = knowledgeCache[entry.breed];
     if (cachedKnowledge) setCurrentKnowledge(cachedKnowledge);
     setCurrentDogName(entry.dogName ?? "");
-    setCurrentScan({ breed: entry.breed, confidence: "high", isMix: entry.isMix, mixBreeds: entry.mixBreeds });
+    setCurrentGalleryId(entry.id);
+    setCurrentPhotoUri(resolvePhoto(entry.uri));
+    setCurrentScan({ breed: entry.breed, confidence: "high", isMix: entry.isMix, mixBreeds: entry.mixBreeds, vibeReport: entry.vibeReport });
     router.push("/breed");
   };
 

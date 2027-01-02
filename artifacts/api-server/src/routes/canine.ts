@@ -90,6 +90,32 @@ async function generateAndParseJSON<T>(
   throw lastError;
 }
 
+// The vibe report is model-written comedy, so never trust its shape: clamp the
+// number, trim and cap every string, and drop the report if anything is missing.
+function cleanBreedScan(raw: any) {
+  const r = raw && typeof raw === "object" ? raw : {};
+  const v = r.vibeReport;
+  const clean = (x: unknown, max: number) =>
+    typeof x === "string" ? x.replace(/\s+/g, " ").trim().slice(0, max) : "";
+  if (v && typeof v === "object" && r.breed && r.breed !== "Unknown") {
+    const pct = Math.round(Number(v.primaryPercent));
+    const chaosLabel = clean(v.chaosLabel, 30);
+    const wantedFor = clean(v.wantedFor, 90);
+    const archetype = clean(v.archetype, 40);
+    if (Number.isFinite(pct) && chaosLabel && wantedFor && archetype) {
+      r.vibeReport = {
+        primaryPercent: Math.min(99, Math.max(50, pct)),
+        chaosLabel,
+        wantedFor,
+        archetype,
+      };
+      return r;
+    }
+  }
+  delete r.vibeReport;
+  return r;
+}
+
 router.post("/scan-breed", async (req: Request, res: Response) => {
   const { base64Image, mimeType = "image/jpeg" } = req.body;
 
@@ -110,18 +136,25 @@ Return ONLY valid JSON with this exact structure:
   "breed": "Primary breed name (e.g. 'Golden Retriever' or 'Labrador Retriever Mix')",
   "confidence": "high | medium | low",
   "isMix": true or false,
-  "mixBreeds": ["Breed1", "Breed2"] (only if isMix is true, otherwise omit or empty array)
+  "mixBreeds": ["Breed1", "Breed2"] (only if isMix is true, otherwise omit or empty array),
+  "vibeReport": {
+    "primaryPercent": whole number from 60 to 99: how much of this dog reads as the primary breed,
+    "chaosLabel": "A made-up, funny, family-friendly 'breed' for the remaining percentage, 2-3 words (e.g. 'Chaos Goblin', 'Sofa Gremlin', 'Professional Menace')",
+    "wantedFor": "A funny, family-friendly 'crime' this exact dog is wanted for, inspired by the expression, pose and mood you can actually see in THIS photo. One short sentence fragment, max 70 characters (e.g. 'Tax evasion and barking at imaginary ghosts')",
+    "archetype": "A Reality TV cast archetype for this dog, 2-4 words, starting with 'The' (e.g. 'The Dramatic Villain', 'The Unbothered Boss', 'The Loyal Sidekick')"
+  }
 }
 
-If no dog is detected, return: {"breed": "Unknown", "confidence": "low", "isMix": false}
+The vibeReport is pure comedy: warm, playful, never cruel, and never about real crimes, violence, drugs, or anything about people. Keep it specific to what is visible in the photo, not generic.
+If no dog is detected, return: {"breed": "Unknown", "confidence": "low", "isMix": false} and omit vibeReport.
 If it's a mix, list the most likely component breeds in mixBreeds.
 Do not include any text outside the JSON.${JSON_SAFETY_NOTE}`,
         },
       ],
-      512,
+      768,
       true,
     );
-    res.json(result);
+    res.json(cleanBreedScan(result));
   } catch (e: any) {
     req.log.error({ err: e }, "Breed scan failed");
     res.status(500).json({ error: "Breed identification failed", details: e?.message });
@@ -431,29 +464,101 @@ const INNER_VOICE_THEMES = [
   "visitors at the door",
 ];
 
+// Voice personas. The app sends only the persona id; the comedy direction for
+// each one lives here so it can be tuned without an app update. Keep ids in
+// step with canine-encyclopedia/lib/voicePersonas.ts.
+const VOICE_PERSONAS: Record<string, { name: string; style: string }> = {
+  classic: {
+    name: "Classic Pup",
+    style: "a cheeky, warm, wide-eyed dog thinking out loud; simple words, big feelings",
+  },
+  victorian: {
+    name: "Grumpy Victorian Landlord",
+    style: "a pompous, tight-fisted 1800s landlord; complains about rent, draughts, 'the state of this household' and anyone who touches his furniture; formal, prickly, secretly soft",
+  },
+  soap: {
+    name: "Dramatic Soap Opera Star",
+    style: "a melodramatic soap opera lead; gasps, betrayals, shocking revelations, everything is a tragedy or a scandal; long dramatic pauses written as short separate lines",
+  },
+  mafia: {
+    name: "Mafia Boss",
+    style: "a calm, menacing gangster-movie boss talking about 'respect', 'the family', 'a little arrangement' and who owes him; low-key threats about snacks and sofa territory; cinematic crime-movie phrasing only, never mocking any real group",
+  },
+  podcaster: {
+    name: "Over-caffeinated Podcaster",
+    style: "a breathless, hyper podcaster on their fifth espresso; 'okay so', 'here's the thing', hot takes, plugging their own show and begging for subscribers; rapid-fire",
+  },
+  nature: {
+    name: "Nature Documentary Narrator",
+    style: "a hushed, reverent wildlife documentary narrator observing the dog in its natural habitat; treats tiny domestic events as epic survival drama",
+  },
+  chef: {
+    name: "Furious Celebrity Chef",
+    style: "an exasperated, theatrical TV chef critiquing everything in the dog's world like a kitchen inspection, but never swearing; passionate, sarcastic, ends with a grudging compliment",
+  },
+  sports: {
+    name: "Excitable Sports Commentator",
+    style: "a breathless live sports commentator calling the dog's every move like a championship final; play-by-play, crowd-going-wild energy",
+  },
+};
+
+// The model writes comedy, so never trust its shape: keep 2-8 short caption
+// lines and make sure the whole script stays under 35 words.
+function cleanInnerVoice(raw: any) {
+  const wc = (l: string) => l.split(/\s+/).filter(Boolean).length;
+  let lines: string[] = Array.isArray(raw?.lines)
+    ? raw.lines
+        .filter((l: unknown) => typeof l === "string")
+        .map((l: string) => l.replace(/\s+/g, " ").trim().slice(0, 60))
+        .filter(Boolean)
+        .slice(0, 8)
+    : [];
+  if (lines.length === 0 && typeof raw?.voice === "string") {
+    lines = [raw.voice.replace(/\s+/g, " ").trim().slice(0, 200)];
+  }
+  // Too long: drop lines from the middle so the opening hook and the punchline survive.
+  while (lines.length > 3 && lines.reduce((n, l) => n + wc(l), 0) > 34) {
+    lines.splice(Math.floor(lines.length / 2), 1);
+  }
+  if (lines.length === 0) throw new Error("No script returned");
+  const mood = typeof raw?.mood === "string" ? raw.mood.trim().slice(0, 30) : "Deeply Suspicious";
+  const emoji = typeof raw?.emoji === "string" && raw.emoji.trim() ? Array.from(raw.emoji.trim())[0] : "🐶";
+  return { lines, voice: lines.join(" "), mood, emoji };
+}
+
 router.post("/inner-voice", async (req: Request, res: Response) => {
-  const { breed, dogName } = req.body;
+  const { breed, dogName, persona, base64Image, mimeType = "image/jpeg" } = req.body;
   if (!breed) { res.status(400).json({ error: "breed is required" }); return; }
   try {
     const name = dogName ? `${dogName} the ${breed}` : `a ${breed}`;
     const theme = INNER_VOICE_THEMES[Math.floor(Math.random() * INNER_VOICE_THEMES.length)];
-    const result = await generateAndParseJSON(
-      [
-        {
-          text: `You are the inner voice of ${name}. Write ONE funny, warm, first-person thought this dog is having right now, about: ${theme}. Let the breed's real personality shine through. Maximum 25 words. Family-friendly, no swearing, and do not mention being an AI.
+    const p = Object.hasOwn(VOICE_PERSONAS, String(persona)) ? VOICE_PERSONAS[String(persona)] : VOICE_PERSONAS.classic;
+    const hasPhoto = typeof base64Image === "string" && base64Image.length > 0;
+
+    const parts: GeminiParts = [];
+    if (hasPhoto) parts.push({ inlineData: { mimeType, data: base64Image } });
+    parts.push({
+      text: `You are writing a 10-15 second video voiceover in which ${name} speaks straight to camera, in the voice of: ${p.name} (${p.style}).
+
+${hasPhoto ? "Look closely at the photo. Use this dog's actual expression, pose, surroundings and anything visible (toys, sofa, food, lead, garden) as the comic trigger for the monologue. " : ""}Let the breed's real personality show. ${hasPhoto ? `Only fall back on this topic if the photo gives you nothing better: ${theme}.` : `The monologue is about: ${theme}.`}
+
+Rules:
+- The whole script is UNDER 35 words in total (aim for 22 to 32).
+- Split it into 4 to 7 short caption lines. Each line is 2 to 7 words and reads as one on-screen caption beat.
+- First person, as the dog. Open with a hook, end on the punchline.
+- Commit fully to the ${p.name} voice through word choice and rhythm, not spelled-out accents.
+- Family-friendly, no swearing, no real people or brands, and do not mention being an AI.
 
 Return ONLY valid JSON:
 {
-  "voice": "The dog's thought, in first person",
+  "lines": ["Caption line one", "Caption line two"],
   "mood": "2-3 word mood label, e.g. Deeply Suspicious",
   "emoji": "One single emoji that matches the mood"
 }${JSON_SAFETY_NOTE}`,
-        },
-      ],
-      512,
-      true,
-    );
-    res.json(result);
+    });
+
+    const result = await generateAndParseJSON(parts, 768, true);
+    res.json(cleanInnerVoice(result));
   } catch (e: any) {
     req.log.error({ err: e }, "Inner voice failed");
     res.status(500).json({ error: "Inner voice generation failed", details: e?.message });
@@ -549,7 +654,7 @@ router.post("/movie-poster", async (req: Request, res: Response) => {
   const promptText = festive
     ? basePromptText.replace(
         "Warm golden sunlight,",
-        "Set in a cozy Christmas living room with twinkling fairy lights, wrapped presents, and soft snow outside the window. Warm golden firelight,",
+        "Set in a cozy living room with twinkling fairy lights, soft blankets, and a warm lamp glowing by the window. Warm golden lamplight,",
       )
     : basePromptText;
 

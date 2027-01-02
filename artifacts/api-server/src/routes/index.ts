@@ -21,6 +21,7 @@ import giftRemindersRouter from "./giftReminders";
 import cartoonPackRouter from "./cartoonPack";
 import storyRhymeRouter from "./storyRhyme";
 import emailSignupRouter from "./emailSignup";
+import episodeVideoRouter from "./episodeVideo";
 
 const router: IRouter = Router();
 router.use(healthRouter);
@@ -45,6 +46,7 @@ router.use(giftRemindersRouter);
 router.use(cartoonPackRouter);
 router.use(storyRhymeRouter);
 router.use(emailSignupRouter);
+router.use(episodeVideoRouter);
 
 export default router;
 

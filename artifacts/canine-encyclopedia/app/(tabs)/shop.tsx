@@ -108,7 +108,7 @@ const PRODUCTS = [
     name: "Personalised Invitation Card",
     subtitle: "With blank envelope, posted to you",
     description:
-      "A beautiful personalised greeting card featuring your dog's photo — printed on premium card stock and supplied with a blank envelope ready to address. Perfect for birthdays, Christmas or any occasion.",
+      "A beautiful personalised greeting card featuring your dog's photo — printed on premium card stock and supplied with a blank envelope ready to address. Perfect for birthdays, thank-yous or any occasion.",
     icon: "envelope-outline" as const,
     price: 499,
     rrp: null as number | null,

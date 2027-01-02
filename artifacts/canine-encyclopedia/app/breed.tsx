@@ -24,6 +24,10 @@ import { useSubscription } from "@/lib/revenuecat";
 import { useApp } from "@/context/AppContext";
 import { KnowledgeSection, InfoRow, TagList } from "@/components/KnowledgeSection";
 import { ProductMockup } from "@/components/ProductMockup";
+import VibeCard from "@/components/VibeCard";
+import { resolvePhoto } from "@/lib/photoStore";
+import { Episode, getEpisodeVideo, photoToBase64, shareVideoFile } from "@/lib/episodeVideo";
+import { VOICE_PERSONAS, getPersona } from "@/lib/voicePersonas";
 import { getInnerVoice, InnerVoiceResult, getBreedKnowledge } from "@/lib/gemini";
 
 const { width } = Dimensions.get("window");
@@ -109,12 +113,41 @@ function buildShareText(breed: string, dogName: string) {
   return `🐾 Just found out ${name} ${breed} with What's Up Dog! — the ultimate dog encyclopedia.\n\nFind your dog's breed free 👇\n${APP_STORE_SHARE_URL}\n\n#WhatsUpDog #DogEncyclopedia #${breed.replace(/\s+/g, "")}`;
 }
 
+/** Make (or reuse) the Inner Voice video and open the share sheet with it. */
+async function shareEpisode(episode: Episode) {
+  Speech.stop();
+  try {
+    const video = await getEpisodeVideo(episode);
+    if (!video.voiced) {
+      const carryOn = await new Promise<boolean>((resolve) =>
+        Alert.alert(
+          "No voice this time",
+          "The voiceover didn't come through, so this video has captions only. Share it anyway?",
+          [
+            { text: "Not now", style: "cancel", onPress: () => resolve(false) },
+            { text: "Share", onPress: () => resolve(true) },
+          ],
+        ),
+      );
+      if (!carryOn) return;
+    }
+    await shareVideoFile(video);
+  } catch (e: any) {
+    Alert.alert("Couldn't make the video", e?.message ?? "Please try again.");
+  }
+}
+
 interface ShareStripProps {
   breed: string;
   dogName: string;
+  /** Set once an Inner Voice script exists: WhatsApp, TikTok and Instagram then share its video. */
+  episode: Episode | null;
 }
 
-function ShareStrip({ breed, dogName }: ShareStripProps) {
+const VIDEO_SOCIALS = ["whatsapp", "tiktok", "instagram"];
+
+function ShareStrip({ breed, dogName, episode }: ShareStripProps) {
+  const [filming, setFilming] = useState<string | null>(null);
   const colors = useColors();
   const text = buildShareText(breed, dogName);
   const encoded = encodeURIComponent(text);
@@ -122,6 +155,14 @@ function ShareStrip({ breed, dogName }: ShareStripProps) {
   const handlePress = async (id: (typeof SOCIALS)[number]["id"]) => {
     if (Platform.OS !== "web") Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     await trackShare(id, breed);
+
+    if (episode && VIDEO_SOCIALS.includes(id)) {
+      if (filming) return;
+      setFilming(id);
+      await shareEpisode(episode);
+      setFilming(null);
+      return;
+    }
 
     try {
       if (id === "whatsapp") {
@@ -165,7 +206,11 @@ function ShareStrip({ breed, dogName }: ShareStripProps) {
         <Text style={[shareStyles.heading, { color: INK }]}>Share the breed</Text>
       </View>
       <Text style={[shareStyles.sub, { color: colors.mutedForeground }]}>
-        Tell your followers what breed {dogName || "your dog"} is
+        {filming
+          ? "Making the video, this takes about half a minute…"
+          : episode
+            ? `WhatsApp, TikTok and Instagram share ${dogName || "your dog"}'s Inner Voice video`
+            : `Tell your followers what breed ${dogName || "your dog"} is`}
       </Text>
       <View style={shareStyles.row}>
         {SOCIALS.map((s) => (
@@ -175,7 +220,11 @@ function ShareStrip({ breed, dogName }: ShareStripProps) {
             style={[shareStyles.btn, { backgroundColor: s.color }]}
             activeOpacity={0.75}
           >
-            <Text style={shareStyles.btnEmoji}>{s.emoji}</Text>
+            {filming === s.id ? (
+              <ActivityIndicator color="#ffffff" size="small" />
+            ) : (
+              <Text style={shareStyles.btnEmoji}>{s.emoji}</Text>
+            )}
             <Text style={[shareStyles.btnLabel, { color: s.id === "more" ? INK : "#ffffff" }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{s.label}</Text>
           </TouchableOpacity>
         ))}
@@ -215,11 +264,32 @@ const shareStyles = StyleSheet.create({
   btnLabel: { fontSize: 11, fontFamily: "Inter_700Bold", letterSpacing: 0 },
 });
 
-function InnerVoiceCard({ breed, dogName }: { breed: string; dogName: string }) {
+function InnerVoiceCard({
+  breed,
+  dogName,
+  photoUri,
+  persona,
+  onPersonaChange,
+  episode,
+  onEpisode,
+}: {
+  breed: string;
+  dogName: string;
+  photoUri: string | null;
+  persona?: string;
+  onPersonaChange?: (id: string) => void;
+  episode: Episode | null;
+  onEpisode: (episode: Episode | null) => void;
+}) {
+  const [filming, setFilming] = useState(false);
   const colors = useColors();
   const [result, setResult] = useState<InnerVoiceResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [speaking, setSpeaking] = useState(false);
+  // The saved persona is permanent for the dog; this local copy just makes the picker respond instantly.
+  const [personaId, setPersonaId] = useState(getPersona(persona).id);
+  useEffect(() => setPersonaId(getPersona(persona).id), [persona]);
+  const current = getPersona(personaId);
   const label = dogName || "your dog";
 
   // Stop any speech if the screen closes.
@@ -229,16 +299,30 @@ function InnerVoiceCard({ breed, dogName }: { breed: string; dogName: string }) 
     };
   }, []);
 
+  const choosePersona = (id: string) => {
+    if (id === personaId || loading || filming) return;
+    if (Platform.OS !== "web") Haptics.selectionAsync();
+    Speech.stop();
+    setSpeaking(false);
+    setPersonaId(getPersona(id).id);
+    setResult(null); // the old script was written in a different voice
+    onEpisode(null);
+    onPersonaChange?.(id);
+  };
+
+  const scriptLines = result ? (result.lines?.length ? result.lines : [result.voice]) : [];
+
   const listen = () => {
     if (!result) return;
     if (Platform.OS !== "web") Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     Speech.stop();
     setSpeaking(true);
-    // Higher pitch and a slightly quicker pace so it sounds like a cheeky dog.
-    Speech.speak(result.voice, {
-      language: "en-GB",
-      pitch: 1.5,
-      rate: 1.0,
+    // Each caption line ends in a full stop so the voice pauses between beats.
+    const spoken = scriptLines.map((l) => (/[.!?…]$/.test(l) ? l : `${l}.`)).join(" ");
+    Speech.speak(spoken, {
+      language: current.tts.language,
+      pitch: current.tts.pitch,
+      rate: current.tts.rate,
       // Use the system's own audio session for speech so it isn't muted by
       // the app's default session (which follows the iPhone silent switch).
       useApplicationAudioSession: false,
@@ -254,7 +338,14 @@ function InnerVoiceCard({ breed, dogName }: { breed: string; dogName: string }) 
     setSpeaking(false);
     setLoading(true);
     try {
-      setResult(await getInnerVoice(breed, dogName || undefined));
+      const photo = await photoToBase64(photoUri);
+      const next = await getInnerVoice(breed, dogName || undefined, { persona: personaId, ...(photo ?? {}) });
+      setResult(next);
+      onEpisode(
+        photoUri
+          ? { lines: next.lines?.length ? next.lines : [next.voice], persona: personaId, dogName, photoUri }
+          : null,
+      );
     } catch {
       Alert.alert("Couldn't get a thought", "Please try again.");
     } finally {
@@ -262,12 +353,22 @@ function InnerVoiceCard({ breed, dogName }: { breed: string; dogName: string }) 
     }
   };
 
+  const shareVideo = async () => {
+    if (!episode || filming) return;
+    if (Platform.OS !== "web") Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    setFilming(true);
+    setSpeaking(false);
+    await trackShare("inner_voice_video", breed);
+    await shareEpisode(episode);
+    setFilming(false);
+  };
+
   const share = async () => {
     if (!result) return;
     await trackShare("inner_voice", breed);
     try {
       await Share.share({
-        message: `${result.emoji} ${dogName || "My dog"} the ${breed} is thinking:\n\n"${result.voice}"\n\nMood: ${result.mood}\n\nHear what YOUR dog is thinking 👇\n${APP_STORE_SHARE_URL}\n\n#WhatsUpDog #DogsInnerVoice`,
+        message: `${result.emoji} ${dogName || "My dog"} the ${breed} as ${current.label}:\n\n${scriptLines.map((l) => `"${l}"`).join("\n")}\n\nMood: ${result.mood}\n\nHear what YOUR dog is thinking 👇\n${APP_STORE_SHARE_URL}\n\n#WhatsUpDog #DogsInnerVoice`,
       });
     } catch {}
   };
@@ -279,11 +380,43 @@ function InnerVoiceCard({ breed, dogName }: { breed: string; dogName: string }) 
         <Text style={[voiceStyles.heading, { color: colors.cream }]}>Dog's Inner Voice</Text>
       </View>
 
+      {/* Persona picker — saved for this dog and used every time */}
+      <Text style={[voiceStyles.sub, { color: colors.creamMuted }]}>
+        {label}'s voice: {current.emoji} {current.label}
+      </Text>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={voiceStyles.personaRow}>
+        {VOICE_PERSONAS.map((p) => {
+          const active = p.id === personaId;
+          return (
+            <TouchableOpacity
+              key={p.id}
+              onPress={() => choosePersona(p.id)}
+              activeOpacity={0.8}
+              style={[
+                voiceStyles.personaChip,
+                {
+                  backgroundColor: active ? colors.gold : "transparent",
+                  borderColor: active ? colors.gold : colors.creamMuted,
+                },
+              ]}
+            >
+              <Text style={voiceStyles.personaEmoji}>{p.emoji}</Text>
+              <Text style={[voiceStyles.personaLabel, { color: active ? colors.navy : colors.cream }]} numberOfLines={2}>
+                {p.label}
+              </Text>
+            </TouchableOpacity>
+          );
+        })}
+      </ScrollView>
+
       {result ? (
         <>
           <View style={[voiceStyles.bubble, { backgroundColor: colors.gold + "18", borderColor: colors.gold + "44" }]}>
             <Text style={voiceStyles.emoji}>{result.emoji}</Text>
-            <Text style={[voiceStyles.quote, { color: colors.cream }]}>"{result.voice}"</Text>
+            {/* One caption beat per line, the way it would appear in a video */}
+            {scriptLines.map((line, i) => (
+              <Text key={i} style={[voiceStyles.quote, { color: colors.cream }]}>{line}</Text>
+            ))}
             <Text style={[voiceStyles.mood, { color: colors.gold }]}>Mood: {result.mood}</Text>
           </View>
           <TouchableOpacity
@@ -295,10 +428,23 @@ function InnerVoiceCard({ breed, dogName }: { breed: string; dogName: string }) 
               {speaking ? "Speaking… 🔊" : "🔊 Listen"}
             </Text>
           </TouchableOpacity>
+          {episode ? (
+            <TouchableOpacity
+              onPress={shareVideo}
+              disabled={filming || loading}
+              style={[voiceStyles.btn, { backgroundColor: TENNIS, borderColor: INK, flexDirection: "row", gap: 8 }]}
+              activeOpacity={0.75}
+            >
+              {filming ? <ActivityIndicator color={INK} size="small" /> : null}
+              <Text style={[voiceStyles.btnText, { color: INK }]}>
+                {filming ? "Making the video, about half a minute…" : "🎬 Share Video"}
+              </Text>
+            </TouchableOpacity>
+          ) : null}
           <View style={voiceStyles.row}>
             <TouchableOpacity
               onPress={hear}
-              disabled={loading}
+              disabled={loading || filming}
               style={[voiceStyles.btn, { borderColor: colors.creamMuted }]}
               activeOpacity={0.75}
             >
@@ -313,28 +459,23 @@ function InnerVoiceCard({ breed, dogName }: { breed: string; dogName: string }) 
               style={[voiceStyles.btn, { borderColor: colors.creamMuted }]}
               activeOpacity={0.75}
             >
-              <Text style={[voiceStyles.btnText, { color: colors.cream }]}>Share 📤</Text>
+              <Text style={[voiceStyles.btnText, { color: colors.cream }]}>Share text 📤</Text>
             </TouchableOpacity>
           </View>
         </>
       ) : (
-        <>
-          <Text style={[voiceStyles.sub, { color: colors.creamMuted }]}>
-            Find out what {label} is really thinking right now, then hear it out loud
-          </Text>
-          <TouchableOpacity
-            onPress={hear}
-            disabled={loading}
-            style={[voiceStyles.btn, { backgroundColor: colors.gold, borderColor: colors.gold }]}
-            activeOpacity={0.75}
-          >
-            {loading ? (
-              <ActivityIndicator color={colors.navy} size="small" />
-            ) : (
-              <Text style={[voiceStyles.btnText, { color: colors.navy }]}>What is {label} thinking? 🐶</Text>
-            )}
-          </TouchableOpacity>
-        </>
+        <TouchableOpacity
+          onPress={hear}
+          disabled={loading}
+          style={[voiceStyles.btn, { backgroundColor: colors.gold, borderColor: colors.gold }]}
+          activeOpacity={0.75}
+        >
+          {loading ? (
+            <ActivityIndicator color={colors.navy} size="small" />
+          ) : (
+            <Text style={[voiceStyles.btnText, { color: colors.navy }]}>What is {label} thinking? 🐶</Text>
+          )}
+        </TouchableOpacity>
       )}
     </View>
   );
@@ -356,6 +497,18 @@ const voiceStyles = StyleSheet.create({
   emoji: { fontSize: 36 },
   quote: { fontSize: 16, fontFamily: "Inter_600SemiBold", lineHeight: 23, textAlign: "center" },
   mood: { fontSize: 12, fontFamily: "Inter_700Bold", letterSpacing: 0.4 },
+  personaRow: { gap: 8, paddingVertical: 2 },
+  personaChip: {
+    width: 104,
+    borderWidth: 1,
+    borderRadius: 14,
+    paddingVertical: 9,
+    paddingHorizontal: 8,
+    alignItems: "center",
+    gap: 4,
+  },
+  personaEmoji: { fontSize: 22 },
+  personaLabel: { fontSize: 11, fontFamily: "Inter_700Bold", textAlign: "center", lineHeight: 14 },
   row: { flexDirection: "row", gap: 10 },
   btn: {
     flex: 1,
@@ -381,6 +534,8 @@ export default function BreedScreen() {
     cacheKnowledge,
     currentDogName,
     currentPhotoUri,
+    currentGalleryId,
+    updateVoicePersona,
     gallery,
   } = useApp();
   const { hasMixedBreed } = useSubscription();
@@ -394,9 +549,10 @@ export default function BreedScreen() {
   // looking it up from the gallery by matching breed name, which could
   // both race against the gallery state finishing its update AND
   // accidentally match a different dog of the same breed scanned earlier.
-  const galleryEntry = currentScan
-    ? gallery.find((g) => g.breed === currentScan.breed)
-    : null;
+  // The saved dog is found by its own id, so two dogs of the same breed never mix.
+  const galleryEntry = currentGalleryId ? gallery.find((g) => g.id === currentGalleryId) ?? null : null;
+  const dogPhotoUri = currentPhotoUri ?? (galleryEntry ? resolvePhoto(galleryEntry.uri) : null);
+  const [episode, setEpisode] = useState<Episode | null>(null);
 
   const dogName = currentDogName || galleryEntry?.dogName || "";
   const displayName = dogName || currentScan?.breed || "your dog";
@@ -495,6 +651,18 @@ export default function BreedScreen() {
           </View>
         </View>
 
+        {/* Vibe & Crime Report — the shareable mugshot / cast card (free for everyone) */}
+        {currentScan.vibeReport && (
+          <VibeCard
+            report={currentScan.vibeReport}
+            breed={currentScan.breed}
+            dogName={dogName}
+            photoUri={dogPhotoUri}
+            shareMessage={`🚨 ${dogName || "My dog"} is WANTED for: ${currentScan.vibeReport.wantedFor}\n\nFind out your dog's crime 👇\n${APP_STORE_SHARE_URL}`}
+            onShared={() => trackShare("vibe_card", currentScan.breed)}
+          />
+        )}
+
         {/* Gentle reminder — only shown if not yet purchased */}
         {!hasMixedBreed && (
           <TouchableOpacity
@@ -570,10 +738,18 @@ export default function BreedScreen() {
         </View>
 
         {/* Dog's Inner Voice */}
-        <InnerVoiceCard breed={currentScan.breed} dogName={dogName} />
+        <InnerVoiceCard
+          breed={currentScan.breed}
+          dogName={dogName}
+          photoUri={dogPhotoUri}
+          persona={galleryEntry?.voicePersona}
+          episode={episode}
+          onEpisode={setEpisode}
+          onPersonaChange={currentGalleryId ? (id) => updateVoicePersona(currentGalleryId, id) : undefined}
+        />
 
         {/* Social Share */}
-        <ShareStrip breed={currentScan.breed} dogName={dogName} />
+        <ShareStrip breed={currentScan.breed} dogName={dogName} episode={episode} />
 
         {/* Knowledge */}
         <View style={styles.content}>
