@@ -1,13 +1,14 @@
 import { Router, type Request, type Response } from "express";
 import { randomBytes } from "node:crypto";
 import { existsSync } from "node:fs";
-import { chmod, mkdir, rm } from "node:fs/promises";
-import { createRequire } from "node:module";
+import { mkdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { rateLimit } from "../middlewares/rateLimit";
-import { EPISODE_VOICES, speakInCharacter } from "../lib/characterVoice";
+import { getCharacter, speakInCharacter } from "../lib/characterVoice";
+import { findFfmpeg } from "../lib/ffmpeg";
+import { cleanScript, plain } from "../lib/script";
 import { renderEpisodeVideo } from "../lib/episodeVideo";
 
 // Turns a dog's Inner Voice script into a shareable 9:16 video.
@@ -38,22 +39,6 @@ let queue: Promise<void> = Promise.resolve();
 // Clear anything left behind by a previous run.
 rm(ROOT, { recursive: true, force: true }).catch(() => {});
 
-let ffmpegPath: string | null = null;
-async function findFfmpeg(): Promise<string> {
-  if (ffmpegPath) return ffmpegPath;
-  let found = process.env.FFMPEG_PATH || "";
-  if (!found) {
-    try {
-      found = createRequire(import.meta.url)("@ffmpeg-installer/ffmpeg").path;
-      await chmod(found, 0o755).catch(() => {});
-    } catch {
-      found = "ffmpeg";
-    }
-  }
-  ffmpegPath = found;
-  return found;
-}
-
 function findFont(): string {
   const here = path.dirname(fileURLToPath(import.meta.url));
   const places = [
@@ -66,29 +51,17 @@ function findFont(): string {
   return hit;
 }
 
-// The caption font has no emoji, so they would show up as empty boxes.
-const plain = (x: unknown, max: number) =>
-  typeof x === "string"
-    ? x
-        .replace(/[^\p{Script=Latin}\p{M}\p{N}\p{P}£$€%+=<>\s]/gu, "")
-        .replace(/\s+/g, " ")
-        .trim()
-        .slice(0, max)
-        .trim()
-    : "";
-
 router.post(
   "/generate-episode-video",
   rateLimit({ windowMs: 10 * 60 * 1000, max: 12 }),
   (req: Request, res: Response) => {
     const { base64Image, lines: rawLines, persona, dogName } = req.body ?? {};
-    const lines = (Array.isArray(rawLines) ? rawLines : []).slice(0, 8).map((l) => plain(l, 90)).filter(Boolean);
-    const words = lines.join(" ").split(/\s+/).filter(Boolean).length;
+    const lines = cleanScript(rawLines);
     if (typeof base64Image !== "string" || !base64Image) {
       res.status(400).json({ error: "base64Image is required" });
       return;
     }
-    if (!lines.length || words > 45) {
+    if (!lines) {
       res.status(400).json({ error: "lines must hold 1 to 45 words" });
       return;
     }
@@ -97,7 +70,7 @@ router.post(
       return;
     }
 
-    const voice = Object.hasOwn(EPISODE_VOICES, String(persona)) ? EPISODE_VOICES[String(persona)] : EPISODE_VOICES.classic;
+    const { id: character, voice } = getCharacter(persona);
     const name = plain(dogName, 24);
     const photo = Buffer.from(base64Image, "base64");
     const id = randomBytes(16).toString("hex");
@@ -107,7 +80,9 @@ router.post(
     waiting++;
 
     // Start the voice straight away; only the heavy render waits its turn.
-    const speech = speakInCharacter(lines, voice).catch((e) => {
+    const speech = speakInCharacter(lines, character, (e) =>
+      req.log.error({ err: e }, "Custom character voice failed, using the backup voice"),
+    ).catch((e) => {
       req.log.error({ err: e }, "Episode voiceover failed, making a captions-only video");
       return null;
     });
@@ -121,7 +96,7 @@ router.post(
           photo,
           pcm: audio?.pcm ?? null,
           pcmRate: audio?.rate ?? 24000,
-          tempo: voice.tempo,
+          tempo: 1, // already paced
           lines,
           dogName: name,
           personaLabel: voice.label,

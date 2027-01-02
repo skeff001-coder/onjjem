@@ -69,7 +69,7 @@ export default function VibeCard({ report, breed, dogName, photoUri, shareMessag
       {/* Everything inside this view is what gets saved / shared as the picture. */}
       <View ref={cardRef} collapsable={false} style={s.card}>
         <View style={s.topBand}>
-          <Text style={s.topBandText}>WANTED</Text>
+          <Text allowFontScaling={false} style={s.topBandText}>WANTED</Text>
         </View>
 
         <View style={s.photoFrame}>
@@ -77,7 +77,7 @@ export default function VibeCard({ report, breed, dogName, photoUri, shareMessag
             <Image source={{ uri: photoUri }} style={StyleSheet.absoluteFill} resizeMode="cover" />
           ) : (
             <View style={[StyleSheet.absoluteFill, { backgroundColor: SUN, alignItems: "center", justifyContent: "center" }]}>
-              <Text style={{ fontSize: 64 }}>🐶</Text>
+              <Text allowFontScaling={false} style={{ fontSize: 64 }}>🐶</Text>
             </View>
           )}
           {/* Mugshot height chart */}
@@ -87,32 +87,32 @@ export default function VibeCard({ report, breed, dogName, photoUri, shareMessag
             ))}
           </View>
           <View style={s.placard}>
-            <Text style={s.placardName} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
+            <Text allowFontScaling={false} style={[s.placardName, name.length > 14 && { fontSize: 15 }]} numberOfLines={1}>
               {name}
             </Text>
-            <Text style={s.placardCase}>Case #{caseNo}</Text>
+            <Text allowFontScaling={false} style={s.placardCase}>Case #{caseNo}</Text>
           </View>
         </View>
 
         <View style={s.body}>
-          <Text style={s.mix} adjustsFontSizeToFit numberOfLines={2} minimumFontScale={0.75}>
+          <Text allowFontScaling={false} style={s.mix} numberOfLines={3}>
             {report.primaryPercent}% {breed}, {remaining}% {report.chaosLabel}
           </Text>
 
           <View style={s.crimeBox}>
-            <Text style={s.crimeLabel}>Wanted for</Text>
-            <Text style={s.crime}>{report.wantedFor}</Text>
+            <Text allowFontScaling={false} style={s.crimeLabel}>Wanted for</Text>
+            <Text allowFontScaling={false} style={s.crime}>{report.wantedFor}</Text>
           </View>
 
           <View style={s.archetypeRow}>
             <View style={s.archetype}>
-              <Text style={s.archetypeText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
+              <Text allowFontScaling={false} style={s.archetypeText} numberOfLines={2}>
                 🎬 {report.archetype}
               </Text>
             </View>
           </View>
 
-          <Text style={s.footer}>What's Up Dog! · free on the App Store</Text>
+          <Text allowFontScaling={false} style={s.footer}>What's Up Dog! · free on the App Store</Text>
         </View>
       </View>
 

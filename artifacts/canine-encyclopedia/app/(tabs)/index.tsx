@@ -266,10 +266,10 @@ function ScannerHeader({
               <Ionicons name="person" size={46} color="#fff9ed" />
               <Ionicons name="paw" size={38} color={colors.gold} style={{ marginLeft: -10, marginBottom: 2 }} />
             </View>
-            <Text style={{ marginTop: 10, fontSize: 10, fontFamily: "Inter_700Bold", color: colors.gold, letterSpacing: 2 }}>
+            <Text allowFontScaling={false} style={{ marginTop: 10, fontSize: 10, fontFamily: "Inter_700Bold", color: colors.gold, letterSpacing: 2 }}>
               YOU + YOUR DOG
             </Text>
-            <Text style={{ fontSize: 8, fontFamily: "Inter_500Medium", color: "rgba(255,249,237,0.55)", marginTop: 2, letterSpacing: 1 }}>
+            <Text allowFontScaling={false} style={{ fontSize: 8, fontFamily: "Inter_500Medium", color: "rgba(255,249,237,0.55)", marginTop: 2, letterSpacing: 1 }}>
               A MOVIE POSTER
             </Text>
           </View>
@@ -283,7 +283,7 @@ function ScannerHeader({
             transform: [{ rotate: "6deg" }],
             ...sticker(2),
           }}>
-            <Text style={{ fontSize: 11, fontFamily: "Inter_700Bold", color: INK }}>✨ AI Movie Poster in 10s</Text>
+            <Text numberOfLines={1} allowFontScaling={false} style={{ fontSize: 11, fontFamily: "Inter_700Bold", color: INK }}>✨ AI Movie Poster in 10s</Text>
           </View>
 
           {/* Floating pill: Cosy Scene — shortcut into the poster flow with the cosy-home scene switched on */}
@@ -299,7 +299,7 @@ function ScannerHeader({
               ...sticker(2),
             }}
           >
-            <Text style={{ fontSize: 11, fontFamily: "Inter_700Bold", color: INK }}>🛋️ Cosy Scene</Text>
+            <Text numberOfLines={1} allowFontScaling={false} style={{ fontSize: 11, fontFamily: "Inter_700Bold", color: INK }}>🛋️ Cosy Scene</Text>
           </TouchableOpacity>
         </Animated.View>
 
@@ -328,7 +328,7 @@ function ScannerHeader({
               ...sticker(4, BUBBLE),
             }}
           >
-            <Text style={{ fontSize: 16, fontFamily: "Inter_700Bold", color: SUN }}>
+            <Text maxFontSizeMultiplier={1.15} style={{ textAlign: "center", fontSize: 16, fontFamily: "Inter_700Bold", color: SUN }}>
               🎬 Create You + Your Dog Poster
             </Text>
           </TouchableOpacity>
@@ -341,7 +341,7 @@ function ScannerHeader({
               ...sticker(4),
             }}
           >
-            <Text style={{ fontSize: 15, fontFamily: "Inter_700Bold", color: INK }}>
+            <Text maxFontSizeMultiplier={1.15} style={{ textAlign: "center", fontSize: 15, fontFamily: "Inter_700Bold", color: INK }}>
               📸 Scan Your Dog (Breed, Vibe & Art)
             </Text>
           </TouchableOpacity>

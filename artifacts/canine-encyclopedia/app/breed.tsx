@@ -17,7 +17,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
-import * as Speech from "expo-speech";
+import { StatusBar } from "expo-status-bar";
 import Purchases from "react-native-purchases";
 import { useColors } from "@/hooks/useColors";
 import { useSubscription } from "@/lib/revenuecat";
@@ -27,6 +27,7 @@ import { ProductMockup } from "@/components/ProductMockup";
 import VibeCard from "@/components/VibeCard";
 import { resolvePhoto } from "@/lib/photoStore";
 import { Episode, getEpisodeVideo, photoToBase64, shareVideoFile } from "@/lib/episodeVideo";
+import { playVoice, stopVoice } from "@/lib/characterVoice";
 import { VOICE_PERSONAS, getPersona } from "@/lib/voicePersonas";
 import { getInnerVoice, InnerVoiceResult, getBreedKnowledge } from "@/lib/gemini";
 
@@ -79,6 +80,7 @@ async function fetchBreedPhotos(breedName: string, count = 12): Promise<string[]
 const INK = "#2b1a10";
 const SUN = "#ffc933";
 const TENNIS = "#c6f135";
+const HERO_HEIGHT = 310;
 const BUBBLE = "#ff8fb1";
 const SKY = "#8ec9ff";
 const stickerShadow = (offset = 4, color = INK) => ({
@@ -115,7 +117,7 @@ function buildShareText(breed: string, dogName: string) {
 
 /** Make (or reuse) the Inner Voice video and open the share sheet with it. */
 async function shareEpisode(episode: Episode) {
-  Speech.stop();
+  stopVoice();
   try {
     const video = await getEpisodeVideo(episode);
     if (!video.voiced) {
@@ -223,9 +225,9 @@ function ShareStrip({ breed, dogName, episode }: ShareStripProps) {
             {filming === s.id ? (
               <ActivityIndicator color="#ffffff" size="small" />
             ) : (
-              <Text style={shareStyles.btnEmoji}>{s.emoji}</Text>
+              <Text style={shareStyles.btnEmoji} allowFontScaling={false}>{s.emoji}</Text>
             )}
-            <Text style={[shareStyles.btnLabel, { color: s.id === "more" ? INK : "#ffffff" }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{s.label}</Text>
+            <Text style={[shareStyles.btnLabel, { color: s.id === "more" ? INK : "#ffffff" }]} numberOfLines={1} maxFontSizeMultiplier={1.15}>{s.label}</Text>
           </TouchableOpacity>
         ))}
       </View>
@@ -248,12 +250,13 @@ const shareStyles = StyleSheet.create({
   sub: { fontSize: 13, fontFamily: "Inter_400Regular", lineHeight: 17 },
   row: { flexDirection: "row", gap: 8, flexWrap: "wrap", marginTop: 4 },
   btn: {
-    flex: 1,
-    minWidth: 60,
+    // Three to a row, all the same height.
+    flexBasis: "30%",
+    flexGrow: 1,
+    height: 72,
     paddingHorizontal: 4,
     alignItems: "center",
     justifyContent: "center",
-    paddingVertical: 12,
     borderRadius: 14,
     borderWidth: 2.5,
     borderColor: INK,
@@ -261,7 +264,7 @@ const shareStyles = StyleSheet.create({
     ...stickerShadow(2),
   },
   btnEmoji: { fontSize: 20 },
-  btnLabel: { fontSize: 11, fontFamily: "Inter_700Bold", letterSpacing: 0 },
+  btnLabel: { fontSize: 13, fontFamily: "Inter_700Bold", letterSpacing: 0 },
 });
 
 function InnerVoiceCard({
@@ -286,6 +289,7 @@ function InnerVoiceCard({
   const [result, setResult] = useState<InnerVoiceResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [speaking, setSpeaking] = useState(false);
+  const [fetchingVoice, setFetchingVoice] = useState(false);
   // The saved persona is permanent for the dog; this local copy just makes the picker respond instantly.
   const [personaId, setPersonaId] = useState(getPersona(persona).id);
   useEffect(() => setPersonaId(getPersona(persona).id), [persona]);
@@ -295,14 +299,14 @@ function InnerVoiceCard({
   // Stop any speech if the screen closes.
   useEffect(() => {
     return () => {
-      Speech.stop();
+      stopVoice();
     };
   }, []);
 
   const choosePersona = (id: string) => {
     if (id === personaId || loading || filming) return;
     if (Platform.OS !== "web") Haptics.selectionAsync();
-    Speech.stop();
+    stopVoice();
     setSpeaking(false);
     setPersonaId(getPersona(id).id);
     setResult(null); // the old script was written in a different voice
@@ -312,29 +316,26 @@ function InnerVoiceCard({
 
   const scriptLines = result ? (result.lines?.length ? result.lines : [result.voice]) : [];
 
-  const listen = () => {
-    if (!result) return;
+  const listen = async () => {
+    if (!result || fetchingVoice) return;
     if (Platform.OS !== "web") Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    Speech.stop();
-    setSpeaking(true);
-    // Each caption line ends in a full stop so the voice pauses between beats.
-    const spoken = scriptLines.map((l) => (/[.!?…]$/.test(l) ? l : `${l}.`)).join(" ");
-    Speech.speak(spoken, {
-      language: current.tts.language,
-      pitch: current.tts.pitch,
-      rate: current.tts.rate,
-      // Use the system's own audio session for speech so it isn't muted by
-      // the app's default session (which follows the iPhone silent switch).
-      useApplicationAudioSession: false,
-      onDone: () => setSpeaking(false),
-      onStopped: () => setSpeaking(false),
-      onError: () => setSpeaking(false),
-    });
+    if (speaking) {
+      stopVoice();
+      return;
+    }
+    setFetchingVoice(true);
+    try {
+      if (await playVoice(scriptLines, personaId, () => setSpeaking(false))) setSpeaking(true);
+    } catch {
+      Alert.alert("Couldn't get the voice", "Please check your connection and try again.");
+    } finally {
+      setFetchingVoice(false);
+    }
   };
 
   const hear = async () => {
     if (Platform.OS !== "web") Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    Speech.stop();
+    stopVoice();
     setSpeaking(false);
     setLoading(true);
     try {
@@ -400,8 +401,8 @@ function InnerVoiceCard({
                 },
               ]}
             >
-              <Text style={voiceStyles.personaEmoji}>{p.emoji}</Text>
-              <Text style={[voiceStyles.personaLabel, { color: active ? colors.navy : colors.cream }]} numberOfLines={2}>
+              <Text style={voiceStyles.personaEmoji} allowFontScaling={false}>{p.emoji}</Text>
+              <Text style={[voiceStyles.personaLabel, { color: active ? colors.navy : colors.cream }]} numberOfLines={3} maxFontSizeMultiplier={1.1}>
                 {p.label}
               </Text>
             </TouchableOpacity>
@@ -425,7 +426,7 @@ function InnerVoiceCard({
             activeOpacity={0.75}
           >
             <Text style={[voiceStyles.btnText, { color: colors.navy }]}>
-              {speaking ? "Speaking… 🔊" : "🔊 Listen"}
+              {fetchingVoice ? "Getting into character…" : speaking ? "⏹ Stop" : "🔊 Listen"}
             </Text>
           </TouchableOpacity>
           {episode ? (
@@ -499,7 +500,7 @@ const voiceStyles = StyleSheet.create({
   mood: { fontSize: 12, fontFamily: "Inter_700Bold", letterSpacing: 0.4 },
   personaRow: { gap: 8, paddingVertical: 2 },
   personaChip: {
-    width: 104,
+    width: 128,
     borderWidth: 1,
     borderRadius: 14,
     paddingVertical: 9,
@@ -508,7 +509,7 @@ const voiceStyles = StyleSheet.create({
     gap: 4,
   },
   personaEmoji: { fontSize: 22 },
-  personaLabel: { fontSize: 11, fontFamily: "Inter_700Bold", textAlign: "center", lineHeight: 14 },
+  personaLabel: { fontSize: 12, fontFamily: "Inter_700Bold", textAlign: "center", lineHeight: 15 },
   row: { flexDirection: "row", gap: 10 },
   btn: {
     flex: 1,
@@ -519,7 +520,7 @@ const voiceStyles = StyleSheet.create({
     borderWidth: 1,
     minHeight: 44,
   },
-  btnText: { fontSize: 14, fontFamily: "Inter_700Bold" },
+  btnText: { fontSize: 14, fontFamily: "Inter_700Bold", textAlign: "center" },
 });
 
 export default function BreedScreen() {
@@ -541,6 +542,7 @@ export default function BreedScreen() {
   const { hasMixedBreed } = useSubscription();
   const [breedPhotos, setBreedPhotos] = useState<string[]>([]);
   const [photosLoading, setPhotosLoading] = useState(true);
+  const [pastHero, setPastHero] = useState(false);
 
   const isWeb = Platform.OS === "web";
 
@@ -610,8 +612,11 @@ export default function BreedScreen() {
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
+      <StatusBar style={pastHero ? "dark" : "light"} />
       <ScrollView
         showsVerticalScrollIndicator={false}
+        scrollEventThrottle={16}
+        onScroll={(e) => setPastHero(e.nativeEvent.contentOffset.y > HERO_HEIGHT - insets.top)}
         contentContainerStyle={{ paddingBottom: isWeb ? 34 + insets.bottom : insets.bottom + 100 }}
       >
         {/* Hero */}
@@ -818,6 +823,14 @@ export default function BreedScreen() {
           {currentPhotoUri && <ProductMockup photoUri={currentPhotoUri} />}
         </View>
       </ScrollView>
+
+      {/* Once the photo has scrolled away, keep the page from running under the clock */}
+      {pastHero && (
+        <View
+          pointerEvents="none"
+          style={{ position: "absolute", top: 0, left: 0, right: 0, height: insets.top, backgroundColor: colors.background }}
+        />
+      )}
     </View>
   );
 }
@@ -825,7 +838,7 @@ export default function BreedScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1 },
   heroSection: {
-    height: 310,
+    height: HERO_HEIGHT,
     position: "relative",
     justifyContent: "flex-end",
     overflow: "hidden",

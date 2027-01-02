@@ -285,6 +285,11 @@ export default function GalleryScreen() {
           © 2025 ONJJEM Ltd · What's Up Dog! · All rights reserved
         </Text>
       </ScrollView>
+      {/* Keep the scrolling page from running under the clock */}
+      <View
+        pointerEvents="none"
+        style={{ position: "absolute", top: 0, left: 0, right: 0, height: topPad, backgroundColor: colors.background }}
+      />
     </View>
   );
 }

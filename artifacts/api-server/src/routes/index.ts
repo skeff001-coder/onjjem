@@ -22,6 +22,7 @@ import cartoonPackRouter from "./cartoonPack";
 import storyRhymeRouter from "./storyRhyme";
 import emailSignupRouter from "./emailSignup";
 import episodeVideoRouter from "./episodeVideo";
+import characterVoiceRouter from "./characterVoice";
 
 const router: IRouter = Router();
 router.use(healthRouter);
@@ -47,6 +48,7 @@ router.use(cartoonPackRouter);
 router.use(storyRhymeRouter);
 router.use(emailSignupRouter);
 router.use(episodeVideoRouter);
+router.use(characterVoiceRouter);
 
 export default router;
 

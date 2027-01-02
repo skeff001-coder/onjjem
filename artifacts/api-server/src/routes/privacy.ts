@@ -148,7 +148,7 @@ router.get("/privacy", (_req, res) => {
       <p>
         If you tap Share Video, your dog's photo, name and the Inner Voice script are sent to
         our server to make the video, and the script is sent to Google's Gemini API to create
-        the voiceover. The photo and finished video are held temporarily at a private, random
+        the voiceover. Tapping Listen sends just the script, in the same way. The photo and finished video are held temporarily at a private, random
         web address so your phone can download the video, and are deleted about 20 minutes later.
       </p>
       <p>

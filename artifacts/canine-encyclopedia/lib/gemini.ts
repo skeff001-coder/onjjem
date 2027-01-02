@@ -291,6 +291,16 @@ export async function getInnerVoice(
   return response.json();
 }
 
+export async function getCharacterVoice(lines: string[], persona: string): Promise<{ base64: string }> {
+  const response = await fetch(`${getApiBase()}/api/character-voice`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ lines, persona }),
+  });
+  if (!response.ok) throw new Error(`status ${response.status}`);
+  return response.json();
+}
+
 export async function startEpisodeVideo(body: {
   base64Image: string;
   lines: string[];
