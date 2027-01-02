@@ -99,7 +99,8 @@ export default function ShareScreen({ route, navigation }: ScreenProps<'Share'>)
           style={styles.friend}
           value={friend}
           onChangeText={setFriend}
-          placeholder="Friend's first name (optional)"
+          placeholder="Friend's name (optional)"
+          allowFontScaling={false}
           placeholderTextColor="#7E8ABF"
           maxLength={12}
           autoCorrect={false}
