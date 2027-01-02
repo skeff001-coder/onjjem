@@ -33,6 +33,23 @@ interface Slice {
 const SRC = 200;
 
 /**
+ * The photo as a square of the given size, zoomed in a little so that a white
+ * border on the saved picture (usually deepest at the bottom) is cropped away.
+ */
+function Photo({ uri, size }: { uri: string; size: number }) {
+  return (
+    <View style={{ width: size, height: size, overflow: "hidden" }}>
+      <Image
+        source={{ uri }}
+        resizeMode="cover"
+        fadeDuration={0}
+        style={{ position: "absolute", width: size * 1.2, height: size * 1.2, left: -size * 0.1, top: -size * 0.072 }}
+      />
+    </View>
+  );
+}
+
+/**
  * Lays the photo out as narrow upright strips, each squeezed and shifted on its
  * own, which is how it can wrap round a mug or lean away on a canvas.
  */
@@ -49,10 +66,7 @@ function PhotoStrips({ uri, slices }: { uri: string; slices: Slice[] }) {
             key={i}
             style={{ position: "absolute", left: s.x, top: s.y, width: s.w + (last ? 0 : 0.7), height: s.h, overflow: "hidden" }}
           >
-            <Image
-              source={{ uri }}
-              resizeMode="cover"
-              fadeDuration={0}
+            <View
               style={{
                 position: "absolute",
                 width: SRC,
@@ -61,7 +75,9 @@ function PhotoStrips({ uri, slices }: { uri: string; slices: Slice[] }) {
                 top: -SRC / 2 + (SRC / 2) * sy,
                 transform: [{ scaleX: sx }, { scaleY: sy }],
               }}
-            />
+            >
+              <Photo uri={uri} size={SRC} />
+            </View>
           </View>
         );
       })}
@@ -238,7 +254,7 @@ function MagnetScene({ uri }: { uri: string }) {
       </Svg>
 
       <View style={{ position: "absolute", left: 23, top: 36, width: 122, height: 122, borderRadius: 13, overflow: "hidden", backgroundColor: "#fff" }}>
-        <Image source={{ uri }} style={{ width: "100%", height: "100%" }} resizeMode="cover" />
+        <Photo uri={uri} size={122} />
       </View>
 
       <Svg {...L}>
@@ -333,6 +349,9 @@ function CanvasScene({ uri }: { uri: string }) {
 
 export function ProductMockup({ photoUri }: ProductMockupProps) {
   const colors = useColors();
+  // A saved photo can go missing from the phone. Then show no gifts at all,
+  // not blank products.
+  const [missing, setMissing] = useState<string | null>(null);
 
   const card = (id: keyof typeof PRODUCTS, scene: React.ReactNode, style?: object) => {
     const p = PRODUCTS[id];
@@ -356,8 +375,11 @@ export function ProductMockup({ photoUri }: ProductMockupProps) {
     );
   };
 
+  if (missing === photoUri) return null;
+
   return (
     <View style={styles.container}>
+      <Image source={{ uri: photoUri }} style={styles.probe} onError={() => setMissing(photoUri)} />
       <Text style={[styles.heading, { color: colors.foreground }]}>See it as a gift</Text>
       <Text style={[styles.subheading, { color: colors.mutedForeground }]}>
         A preview. Save your photo to your phone, then tap a product to upload it at ONJJEM.
@@ -377,6 +399,7 @@ const styles = StyleSheet.create({
   subheading: { fontSize: 12, marginTop: 2, marginBottom: 14 },
   row: { flexDirection: "row", gap: 12, marginTop: 12 },
   half: { flex: 1 },
+  probe: { position: "absolute", width: 1, height: 1, opacity: 0 },
   caption: { alignItems: "center", marginTop: 8 },
   cardLabel: { fontSize: 13, fontWeight: "700", textAlign: "center" },
   cardPrice: { fontSize: 13, fontWeight: "700", marginTop: 1 },
