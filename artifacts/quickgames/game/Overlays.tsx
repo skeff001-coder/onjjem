@@ -42,7 +42,7 @@ export function StartCard({ design, shields, rockets, blitz, target, top }: { de
     <View pointerEvents="none" style={[StyleSheet.absoluteFill, { paddingTop: short ? top - 14 : top }]}>
       <Animated.View style={[styles.start, short && { gap: 3 }, show]}>
         {target ? <Txt v="display" size={short ? 15 : 17} color={C.gold} center style={styles.shade}>{`FRIEND CHALLENGE: BEAT ${num(target)}`}</Txt> : null}
-        <Txt v="display" size={name ? (short ? 15 : 17) : short ? 29 : 36} color={C.cyan} center numberOfLines={1} style={styles.shade}>{blitz ? '30-SECOND BLITZ' : 'ENDLESS MODE'}</Txt>
+        <Txt v="display" size={name ? (short ? 15 : 17) : short ? 26 : 31} color={C.cyan} center numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} allowFontScaling={false} style={[styles.shade, { alignSelf: 'stretch' }]}>{blitz ? '30-SECOND BLITZ' : 'ENDLESS MODE'}</Txt>
         {name ? <Txt v="display" size={short ? 32 : 40} center numberOfLines={short ? 1 : 2} adjustsFontSizeToFit minimumFontScale={0.55} style={styles.shade}>{name}</Txt> : null}
         <View style={styles.mission}>
           <View style={styles.missionRow}>
