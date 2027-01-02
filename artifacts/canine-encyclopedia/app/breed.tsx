@@ -28,7 +28,9 @@ import { ProductMockup } from "@/components/ProductMockup";
 import { ReportLink } from "@/components/ReportLink";
 import VibeCard from "@/components/VibeCard";
 import { resolvePhoto } from "@/lib/photoStore";
-import { Episode, getEpisodeVideo, makeAndShare, photoToBase64 } from "@/lib/episodeVideo";
+import { Episode, getEpisodeVideo, hasEpisodeVideo, makeAndShare, photoToBase64 } from "@/lib/episodeVideo";
+import { useTreatJar } from "@/components/TreatJar";
+import { canMake, loadTreats, spendTreat } from "@/lib/treats";
 import { playVoice, stopVoice } from "@/lib/characterVoice";
 import { VOICE_PERSONAS, getPersona } from "@/lib/voicePersonas";
 import { PickerRow } from "@/components/PickerRow";
@@ -119,9 +121,16 @@ function buildShareText(breed: string, dogName: string) {
 }
 
 /** Make (or reuse) the Inner Voice video and open the share sheet with it. */
-async function shareEpisode(episode: Episode) {
+async function shareEpisode(episode: Episode, napping: () => void) {
   stopVoice();
-  await makeAndShare(() => getEpisodeVideo(episode));
+  const fresh = !hasEpisodeVideo(episode);
+  if (fresh && !canMake(await loadTreats(), "video", Date.now())) return napping();
+  await makeAndShare(async () => {
+    const video = await getEpisodeVideo(episode);
+    // Only a finished, voiced video counts.
+    if (fresh && video.voiced) await spendTreat("video");
+    return video;
+  });
 }
 
 interface ShareStripProps {
@@ -135,6 +144,7 @@ const VIDEO_SOCIALS = ["whatsapp", "tiktok", "instagram"];
 
 function ShareStrip({ breed, dogName, episode }: ShareStripProps) {
   const [filming, setFilming] = useState<string | null>(null);
+  const jar = useTreatJar();
   const colors = useColors();
   const text = buildShareText(breed, dogName);
   const encoded = encodeURIComponent(text);
@@ -146,7 +156,7 @@ function ShareStrip({ breed, dogName, episode }: ShareStripProps) {
     if (episode && VIDEO_SOCIALS.includes(id)) {
       if (filming) return;
       setFilming(id);
-      await shareEpisode(episode);
+      await shareEpisode(episode, () => jar.show({ dogName, kind: "video" }));
       setFilming(null);
       return;
     }
@@ -188,6 +198,7 @@ function ShareStrip({ breed, dogName, episode }: ShareStripProps) {
 
   return (
     <View style={[shareStyles.wrap, { backgroundColor: "#fff9ed", borderColor: INK }]}>
+      {jar.element}
       <View style={shareStyles.header}>
         <Ionicons name="share-social-outline" size={15} color={colors.gold} />
         <Text style={[shareStyles.heading, { color: INK }]}>Share the breed</Text>
@@ -271,6 +282,7 @@ function InnerVoiceCard({
   onEpisode: (episode: Episode | null) => void;
 }) {
   const [filming, setFilming] = useState(false);
+  const jar = useTreatJar();
   const colors = useColors();
   const [result, setResult] = useState<InnerVoiceResult | null>(null);
   const [loading, setLoading] = useState(false);
@@ -346,7 +358,7 @@ function InnerVoiceCard({
     setFilming(true);
     setSpeaking(false);
     await trackShare("inner_voice_video", breed);
-    await shareEpisode(episode);
+    await shareEpisode(episode, () => jar.show({ dogName, kind: "video" }));
     setFilming(false);
   };
 
@@ -362,6 +374,7 @@ function InnerVoiceCard({
 
   return (
     <View style={[voiceStyles.wrap, { backgroundColor: colors.navyMid, borderColor: colors.border }]}>
+      {jar.element}
       <View style={voiceStyles.header}>
         <Ionicons name="chatbubble-ellipses-outline" size={15} color={colors.gold} />
         <Text style={[voiceStyles.heading, { color: colors.cream }]}>Dog's Inner Voice</Text>

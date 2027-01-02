@@ -14,6 +14,8 @@ import { getRoastScript } from "@/lib/gemini";
 import { resolvePhoto } from "@/lib/photoStore";
 import { DEFAULT_PERSONA_ID, getPersona, VOICE_PERSONAS } from "@/lib/voicePersonas";
 import { PickerRow } from "@/components/PickerRow";
+import { useTreatJar } from "@/components/TreatJar";
+import { canMake, loadTreats, spendTreat } from "@/lib/treats";
 
 type Slot = 0 | 1;
 interface Fighter extends RoastDog {
@@ -53,6 +55,7 @@ export default function RoastScreen() {
   const [filming, setFilming] = useState(false);
   const show = useRef(0); // goes up whenever playback should stop
   const scroller = useRef<ScrollView>(null);
+  const jar = useTreatJar();
   const locked = writing || filming;
 
   const stop = () => {
@@ -91,12 +94,15 @@ export default function RoastScreen() {
 
   const write = async () => {
     if (!a || !b || locked) return;
+    if (!canMake(await loadTreats(), "roast", Date.now())) return jar.show({ dogName: a.name, kind: "roast" });
     if (Platform.OS !== "web") Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     stop();
     setWriting(true);
     try {
       const [inA, inB] = await Promise.all([toRoastInput(a), toRoastInput(b)]);
       setLines(await getRoastScript(inA, inB));
+      // A battle is paid for once written; playing and sharing it are included.
+      await spendTreat("roast");
       setTimeout(() => scroller.current?.scrollToEnd({ animated: true }), 150);
     } catch (e: any) {
       Alert.alert("No roast yet", e?.message ?? "Please try again.");
@@ -220,6 +226,7 @@ export default function RoastScreen() {
   return (
     <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <TopBar title="⚔️ 2-Dog Roast Battle" />
+      {jar.element}
       <ScrollView ref={scroller} keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 32 }]}>
         {renderSlot(0)}
         <Text style={styles.versus} allowFontScaling={false}>VS</Text>

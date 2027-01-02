@@ -29,6 +29,8 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useColors } from "@/hooks/useColors";
 import { waitForCapture } from "@/lib/captureBridge";
 import { restoreWithAlert } from "@/lib/restoreAlert";
+import { useTreatJar } from "@/components/TreatJar";
+import { claimBonusTreats, creditPurchases, useTreats } from "@/lib/treats";
 import { getOrRequestAppleUserId, getFreeScanStatus, consumeFreeScan } from "@/lib/freeScanAuth";
 import { useApp } from "@/context/AppContext";
 import { ScanButton } from "@/components/ScanButton";
@@ -99,6 +101,8 @@ interface ScannerDef {
   featured?: boolean;
 }
 
+const BUNDLE_SCAN_LIMIT = 50;
+
 /* ─── Scanner Definitions ─── */
 function useScannerDefs(): ScannerDef[] {
   const {
@@ -134,7 +138,9 @@ function useScannerDefs(): ScannerDef[] {
           "A personalised health & care guide",
           "Fun trick-training ideas for your dog",
           "How old your dog really is, in human years",
-          "3 cartoon artworks of your dog",
+          "3 cartoon artworks and 3 movie posters",
+          "Up to 50 dog scans and reports",
+          "10 bonus Dog Treats",
         ],
         icon: "layers-outline",
         color: "#d4af37",
@@ -1332,6 +1338,7 @@ export default function ScannerScreen() {
   const router = useRouter();
   const { gallery, addToGallery, updateVoicePersona, setCurrentScan, setCurrentPhotoUri, setCurrentKnowledge, setCurrentDogName, setCurrentGalleryId, cacheKnowledge, knowledgeCache } = useApp();
   const {
+    customerInfo,
     hasMixedBreed,
     hasAgeCalc,
     hasPersonality,
@@ -1437,6 +1444,17 @@ export default function ScannerScreen() {
     })();
   }, []);
 
+  // 3 posters with Unlock Everything, granted once. A used-up balance is
+  // stored as "0", so buying again for free never refills it.
+  useEffect(() => {
+    if (!hasCartoon || !posterUsesLoaded) return;
+    (async () => {
+      if ((await AsyncStorage.getItem("wud_poster_paid_uses")) !== null) return;
+      await AsyncStorage.setItem("wud_poster_paid_uses", "3");
+      setPosterUsesRemaining(3);
+    })();
+  }, [hasCartoon, posterUsesLoaded]);
+
   // WUD Pro (weekly subscription): top up the cartoon and poster allowance
   // once per subscription period (trial, then each weekly renewal). Never
   // lowers a bigger balance someone already bought as a one-off.
@@ -1460,6 +1478,17 @@ export default function ScannerScreen() {
 
   const isWeb = Platform.OS === "web";
   const topPad = isWeb ? 67 : insets.top;
+
+  const treatJar = useTreatJar();
+  const { treats } = useTreats();
+  // 10 bonus treats with Unlock Everything, given once.
+  useEffect(() => {
+    if (hasMixedBreed) claimBonusTreats().catch(() => {});
+  }, [hasMixedBreed]);
+  // Deliver any paid treat packs that didn't make it into the jar.
+  useEffect(() => {
+    if (customerInfo) creditPurchases(customerInfo.nonSubscriptionTransactions ?? []).catch(() => {});
+  }, [customerInfo]);
   const galleryUris = useMemo(() => gallery.map((g) => g.uri), [gallery]);
 
   const [dogPhotos, setDogPhotos] = useState<string[]>([]);
@@ -1515,7 +1544,7 @@ export default function ScannerScreen() {
       setStoryPickerVisible(true);
       return;
     }
-    if (def.free && Platform.OS === "ios") {
+    if (def.free && !hasAllScanners && Platform.OS === "ios") {
       const appleUserId = await getOrRequestAppleUserId();
       if (appleUserId) {
         const status = await getFreeScanStatus(appleUserId);
@@ -1636,14 +1665,14 @@ export default function ScannerScreen() {
     // Require the Full Story Bundle unlock (and a remaining use) before
     // even opening the input screen — no free/teaser generations, since
     // each one is a real paid Gemini call with no guaranteed revenue.
-    // Tapping Unlock when already owned but out of uses is a free
-    // StoreKit "re-purchase" of an owned non-consumable (same trick
-    // Cartoonify already relies on) — it tops the 3 uses back up at no
-    // extra charge to the customer.
+    // Owners get 3 posters in total (see the one-time grant above).
     const owned = hasCartoon || hasAllScanners;
-    if (!owned || posterUsesRemaining <= 0) {
+    if (!owned) {
       const unlocked = await handleMoviePosterUnlock();
       if (!unlocked) return;
+    } else if (posterUsesRemaining <= 0) {
+      Alert.alert("All posters used", "You've made all your movie posters.");
+      return;
     }
     const reusable = await getReusablePhoto();
     setPosterDogPhoto(reusable);
@@ -1705,6 +1734,10 @@ export default function ScannerScreen() {
       Alert.alert("Two photos needed", "Add your selfie and your dog's photo to continue.");
       return;
     }
+    if (Number(await AsyncStorage.getItem("wud_poster_paid_uses")) <= 0) {
+      Alert.alert("All posters used", "You've made all your movie posters.");
+      return;
+    }
     setMoviePosterStep("generating");
     setMoviePosterError(null);
     try {
@@ -1758,8 +1791,10 @@ export default function ScannerScreen() {
       // customer again (StoreKit just redelivers it) — so this also
       // doubles as the "ran out of included generations, tap Unlock to
       // top back up" path, same trick Cartoonify's reset already uses.
-      await AsyncStorage.setItem("wud_poster_paid_uses", "3");
-      setPosterUsesRemaining(3);
+      if ((await AsyncStorage.getItem("wud_poster_paid_uses")) === null) {
+        await AsyncStorage.setItem("wud_poster_paid_uses", "3");
+        setPosterUsesRemaining(3);
+      }
       return true;
     } catch (e: any) {
       if (!e?.userCancelled) Alert.alert("Purchase failed", e?.message ?? "Please try again.");
@@ -1811,6 +1846,16 @@ export default function ScannerScreen() {
   };
 
   const processImage = async (uri: string, base64: string, mimeType: string, scanType: ScanType, cartoonStyleOverride?: "default" | "oil-painting" | "anime" | "pop-art") => {
+    // Each scan or report costs real AI fees, so a one-off purchase covers 50.
+    // Cartoons and posters have their own limit of 3.
+    const counted = hasAllScanners && !hasPro && scanType !== "cartoon";
+    const used = counted ? Number(await AsyncStorage.getItem("wud_bundle_scans_used")) : 0;
+    if (counted && used >= BUNDLE_SCAN_LIMIT) {
+      Alert.alert("Limit reached", `You've used all ${BUNDLE_SCAN_LIMIT} scans and reports included with Unlock Everything.`);
+      setPhase("idle");
+      setScannedUri(null);
+      return;
+    }
     setScannedUri(uri);
     setLastPhoto({ uri, base64, mimeType });
     if (scanType === "breed") {
@@ -1825,7 +1870,8 @@ export default function ScannerScreen() {
     try {
       switch (scanType) {
         case "breed": {
-          if (Platform.OS === "ios") {
+          // Buyers of Unlock Everything have no free-scan limit.
+          if (!hasAllScanners && Platform.OS === "ios") {
             const appleUserId = await getOrRequestAppleUserId();
             if (appleUserId) {
               const consumeResult = await consumeFreeScan(appleUserId);
@@ -1905,6 +1951,7 @@ export default function ScannerScreen() {
           break;
         }
       }
+      if (counted) await AsyncStorage.setItem("wud_bundle_scans_used", String(used + 1));
     } catch (e: any) {
       if (Platform.OS !== "web") Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       Alert.alert("Scan failed", e?.message ?? "Could not complete the scan. Please try again.");
@@ -2094,6 +2141,7 @@ export default function ScannerScreen() {
   return (
     <View style={[styles.container, { backgroundColor: CREAM }]}>
       <StatusBar style="dark" />
+      {treatJar.element}
       {/* Background dog-photo collage, dimmed for legibility */}
       <View style={[StyleSheet.absoluteFill, { pointerEvents: "none" } as any]}>
         {dogPhotos.length > 0 &&
@@ -2123,6 +2171,17 @@ export default function ScannerScreen() {
                         contentContainerStyle={{ paddingTop: topPad + 12, paddingBottom: isWeb ? 100 : insets.bottom + 140 }}
 
           >
+            <TouchableOpacity
+              onPress={() => treatJar.show()}
+              activeOpacity={0.8}
+              accessibilityRole="button"
+              accessibilityLabel={`${treats} Dog Treats. Open your Treat Jar`}
+              style={{ alignSelf: "flex-end", marginRight: 16, marginBottom: 10, backgroundColor: "#fff9ed", borderRadius: 999, borderWidth: 2, borderColor: "#3b2a1d", paddingHorizontal: 12, paddingVertical: 6 }}
+            >
+              <Text style={{ fontSize: 14, fontFamily: "Inter_700Bold", color: "#3b2a1d" }} maxFontSizeMultiplier={1.2}>
+                🦴 {treats} {treats === 1 ? "Treat" : "Treats"}
+              </Text>
+            </TouchableOpacity>
             <ScannerHeader
               onScanPress={() => {
                 pendingVoice.current = null;

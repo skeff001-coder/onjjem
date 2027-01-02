@@ -8,7 +8,7 @@ export async function restoreWithAlert(
     const info = await restore();
     const found = Object.keys(info?.entitlements?.active ?? {}).length > 0;
     Alert.alert(
-      found ? "Purchases restored" : "Nothing to restore",
+      found ? "Purchases restored" : "No previous purchases found",
       found
         ? "Everything you've bought is unlocked again."
         : "We couldn't find any purchases on this Apple account. Check you're signed in with the one you used to buy.",

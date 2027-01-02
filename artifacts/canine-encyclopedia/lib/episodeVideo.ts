@@ -98,6 +98,8 @@ async function once(key: string, make: () => Promise<EpisodeVideo>): Promise<Epi
 }
 
 export const getEpisodeVideo = (ep: Episode) => once(JSON.stringify(ep), () => build(ep));
+/** True if this video is already made (or being made), so it costs nothing to share again. */
+export const hasEpisodeVideo = (ep: Episode) => made.has(JSON.stringify(ep));
 
 // ── 2-Dog Roast Battle ──
 
