@@ -219,7 +219,7 @@ function ShareStrip({ breed, dogName, episode }: ShareStripProps) {
           <TouchableOpacity
             key={s.id}
             onPress={() => handlePress(s.id)}
-            style={[shareStyles.btn, { backgroundColor: s.color }]}
+            style={[shareStyles.btn, { backgroundColor: s.color }, s.id === "more" && shareStyles.moreBar]}
             activeOpacity={0.75}
           >
             {filming === s.id ? (
@@ -249,9 +249,11 @@ const shareStyles = StyleSheet.create({
   heading: { fontSize: 18, fontFamily: "Inter_700Bold", letterSpacing: -0.3 },
   sub: { fontSize: 13, fontFamily: "Inter_400Regular", lineHeight: 17 },
   row: { flexDirection: "row", gap: 8, flexWrap: "wrap", marginTop: 4 },
+  // Full-width slim bar under the four social buttons.
+  moreBar: { flexBasis: "100%", height: 52, flexDirection: "row", gap: 8 },
   btn: {
-    // Three to a row, all the same height.
-    flexBasis: "30%",
+    // Two to a row, all the same height.
+    flexBasis: "45%",
     flexGrow: 1,
     height: 72,
     paddingHorizontal: 4,
