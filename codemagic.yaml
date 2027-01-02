@@ -169,7 +169,9 @@ workflows:
 
     environment:
       node: v20
-      xcode: latest
+      # Keep this on 26.6. "latest" now means Xcode 27, and apps on this Expo version built with
+      # Xcode 27 close as soon as they open (they need Apple's new "UIScene" start-up code).
+      xcode: 26.6
       ios_signing:
         distribution_type: app_store
         bundle_identifier: com.onjjem.quickgames
