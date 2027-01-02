@@ -1080,13 +1080,14 @@ export async function sendPhotoLaterEmail(data: {
   else logger.info({ to: data.customerEmail, kind: data.kind }, "Photo-later email sent");
 }
 
-export async function sendAdminText(subject: string, text: string): Promise<void> {
+export async function sendAdminText(subject: string, text: string): Promise<boolean> {
   const resend = getResend();
   const adminEmail = ADMIN();
-  if (!resend || !adminEmail) return;
+  if (!resend || !adminEmail) return false;
   const esc = (s: string) => s.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c] as string));
   const { error } = await resend.emails.send({ from: FROM(), to: adminEmail, subject, html: `<pre style="font-family:Arial,sans-serif;font-size:14px;white-space:pre-wrap">${esc(text)}</pre>` });
   if (error) logger.error({ error }, "Admin text email failed");
+  return !error;
 }
 
 // Christmas offer: free £10 gift card (one use, orders of £20+, valid to 31 March 2027).

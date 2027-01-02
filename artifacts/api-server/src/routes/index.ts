@@ -24,6 +24,7 @@ import emailSignupRouter from "./emailSignup";
 import episodeVideoRouter from "./episodeVideo";
 import characterVoiceRouter from "./characterVoice";
 import roastRouter from "./roast";
+import etsyCalendarRouter from "./etsyCalendar";
 
 const router: IRouter = Router();
 router.use(healthRouter);
@@ -51,6 +52,7 @@ router.use(emailSignupRouter);
 router.use(episodeVideoRouter);
 router.use(characterVoiceRouter);
 router.use(roastRouter);
+router.use(etsyCalendarRouter);
 
 export default router;
 
