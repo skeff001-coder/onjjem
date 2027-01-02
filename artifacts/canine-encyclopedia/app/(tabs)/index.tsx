@@ -177,12 +177,15 @@ function MugRevealLoop() {
       backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border,
       padding: 14, flexDirection: "row", alignItems: "center", gap: 12,
     }}>
-      <View style={{ width: 58, height: 52, borderRadius: 12, backgroundColor: "#ffffff", borderWidth: 1, borderColor: "#e4ddcf", alignItems: "center", justifyContent: "center" }}>
-        <View style={{ position: "absolute", right: -8, top: 13, width: 14, height: 24, borderRadius: 9, borderWidth: 4, borderColor: "#e4ddcf" }} />
-        {/* "Printed" patch, fading in and out to mimic the heat-reveal */}
-        <Animated.View style={{ width: 36, height: 30, borderRadius: 6, backgroundColor: colors.gold, opacity: reveal, alignItems: "center", justifyContent: "center" }}>
-          <Ionicons name="paw" size={14} color={colors.navy} />
-        </Animated.View>
+      {/* Mug: body + handle side by side so the handle is never clipped or floating */}
+      <View style={{ flexDirection: "row", alignItems: "center", width: 70 }}>
+        <View style={{ width: 50, height: 54, borderTopLeftRadius: 6, borderTopRightRadius: 6, borderBottomLeftRadius: 16, borderBottomRightRadius: 16, backgroundColor: "#ffffff", borderWidth: 2.5, borderColor: "#2b1a10", alignItems: "center", justifyContent: "center" }}>
+          {/* "Printed" patch, fading in and out to mimic the heat-reveal */}
+          <Animated.View style={{ width: 30, height: 30, borderRadius: 8, backgroundColor: colors.gold, opacity: reveal, alignItems: "center", justifyContent: "center" }}>
+            <Ionicons name="paw" size={16} color="#2b1a10" />
+          </Animated.View>
+        </View>
+        <View style={{ width: 16, height: 26, marginLeft: -3, borderTopRightRadius: 12, borderBottomRightRadius: 12, borderWidth: 2.5, borderLeftWidth: 0, borderColor: "#2b1a10" }} />
       </View>
       <View style={{ flex: 1 }}>
         <Text style={{ fontSize: 12.5, fontFamily: "Inter_700Bold", color: colors.foreground }}>
