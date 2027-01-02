@@ -13,6 +13,7 @@ import { getRoastVideo, makeAndShare, toRoastInput, type RoastDog } from "@/lib/
 import { getRoastScript } from "@/lib/gemini";
 import { resolvePhoto } from "@/lib/photoStore";
 import { DEFAULT_PERSONA_ID, getPersona, VOICE_PERSONAS } from "@/lib/voicePersonas";
+import { PickerRow } from "@/components/PickerRow";
 
 type Slot = 0 | 1;
 interface Fighter extends RoastDog {
@@ -195,10 +196,13 @@ export default function RoastScreen() {
         </ScrollView>
 
         {dog ? (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.strip}>
-            {VOICE_PERSONAS.map((p) => (
+          <PickerRow
+            items={VOICE_PERSONAS}
+            selected={dog.persona}
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={styles.strip}
+            renderItem={(p) => (
               <TouchableOpacity
-                key={p.id}
                 onPress={() => p.id !== dog.persona && change(slot, { ...dog, persona: p.id })}
                 style={[styles.voice, dog.persona === p.id && styles.voiceOn]}
                 accessibilityRole="button"
@@ -206,8 +210,8 @@ export default function RoastScreen() {
               >
                 <Text style={styles.voiceText} maxFontSizeMultiplier={1.05}>{p.emoji} {p.label}</Text>
               </TouchableOpacity>
-            ))}
-          </ScrollView>
+            )}
+          />
         ) : null}
       </View>
     );

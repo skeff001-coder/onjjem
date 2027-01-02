@@ -1,4 +1,3 @@
-import { BlurView } from "expo-blur";
 // expo-glass-effect removed — Liquid Glass tab bar effect disabled,
 // falls back to standard tab bar styling.
 const isLiquidGlassAvailable = () => false;
@@ -7,7 +6,7 @@ import { Icon, Label, NativeTabs } from "expo-router/unstable-native-tabs";
 import { SymbolView } from "expo-symbols";
 import { Ionicons } from "@expo/vector-icons";
 import React from "react";
-import { Platform, StyleSheet, View, useColorScheme } from "react-native";
+import { Platform } from "react-native";
 
 import { useColors } from "@/hooks/useColors";
 import { COLLAGE_ONLY } from "@/constants/recordingMode";
@@ -29,35 +28,24 @@ function NativeTabLayout() {
 
 function ClassicTabLayout() {
   const colors = useColors();
-  const colorScheme = useColorScheme();
-  const isDark = colorScheme === "dark";
   const isIOS = Platform.OS === "ios";
   const isWeb = Platform.OS === "web";
 
   return (
     <Tabs
       screenOptions={{
-        tabBarActiveTintColor: colors.gold,
+        // Espresso on cream, to match the rest of the app and stay readable.
+        tabBarActiveTintColor: colors.navy,
         tabBarInactiveTintColor: colors.mutedForeground,
         headerShown: false,
         tabBarStyle: COLLAGE_ONLY ? { display: "none" } : {
           position: "absolute",
-          backgroundColor: isIOS ? "transparent" : colors.background,
-          borderTopWidth: 1,
-          borderTopColor: colors.border,
+          backgroundColor: colors.card,
+          borderTopWidth: 2.5,
+          borderTopColor: colors.navy,
           elevation: 0,
           ...(isWeb ? { height: 84 } : {}),
         },
-        tabBarBackground: () =>
-          isIOS ? (
-            <BlurView
-              intensity={100}
-              tint="dark"
-              style={StyleSheet.absoluteFill}
-            />
-          ) : isWeb ? (
-            <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.background }]} />
-          ) : null,
       }}
     >
       <Tabs.Screen

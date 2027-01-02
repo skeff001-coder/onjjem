@@ -2,6 +2,7 @@ import { spawn } from "node:child_process";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import sharp from "sharp";
+import { trimWhiteEdges } from "./trimWhite";
 
 // Renders a 1080x1920 (9:16) "episode" video: the dog's photo on a blurred
 // backdrop with a slow zoom, a voiceover, big burned-in captions and a
@@ -98,13 +99,15 @@ export async function renderEpisodeVideo(o: EpisodeRenderOptions): Promise<{ dur
 
   // ── Photo: one still with a blurred full-screen backdrop and the rounded,
   // sharp photo on top. Built at 2x so the slow zoom below stays smooth. ──
-  const upright = await sharp(o.photo, { failOn: "none" })
-    .rotate()
-    .resize(2160, 2160, { fit: "inside", withoutEnlargement: true })
-    .flatten({ background: "#fff9ed" })
-    .toColourspace("srgb")
-    .png({ compressionLevel: 1 })
-    .toBuffer();
+  const upright = await trimWhiteEdges(
+    await sharp(o.photo, { failOn: "none" })
+      .rotate()
+      .resize(2160, 2160, { fit: "inside", withoutEnlargement: true })
+      .flatten({ background: "#fff9ed" })
+      .toColourspace("srgb")
+      .png({ compressionLevel: 1 })
+      .toBuffer(),
+  );
   const backdrop = await sharp(upright)
     .resize(W / 2, H / 2, { fit: "cover" })
     .blur(20)

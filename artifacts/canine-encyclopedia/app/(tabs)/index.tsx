@@ -215,7 +215,7 @@ function ScannerHeader({
           Make Your Dog Talk & Go Viral.
         </Text>
         <Text style={hStyles.subhead} maxFontSizeMultiplier={1.15}>
-          Snap any photo of your dog to uncover their secret Vibe & Crime Report, pick a hilarious character voice, and share a TikTok-ready video in seconds.
+          Snap any photo of your dog to uncover their secret Vibe & Crime Report, pick a hilarious character voice, and share a TikTok-ready video in about a minute.
         </Text>
         <View style={hStyles.steps}>
           {STEPS.map((step) => (
@@ -233,8 +233,11 @@ function ScannerHeader({
         <TouchableOpacity onPress={onRoastPress} activeOpacity={0.88} style={hStyles.roast} accessibilityRole="button">
           <Text style={hStyles.roastText} maxFontSizeMultiplier={1.15}>⚔️ Start a 2-Dog Roast Battle</Text>
         </TouchableOpacity>
-        <TouchableOpacity onPress={onDemoPress} activeOpacity={0.7} hitSlop={6} accessibilityRole="button">
-          <Text style={hStyles.demoText} maxFontSizeMultiplier={1.15}>▶️ Try Instant Demo (Poppi as Mafia Boss)</Text>
+        <TouchableOpacity onPress={onDemoPress} activeOpacity={0.7} hitSlop={6} style={hStyles.demo} accessibilityRole="button">
+          <Text style={hStyles.demoIcon} allowFontScaling={false}>▶️</Text>
+          <Text style={hStyles.demoText} maxFontSizeMultiplier={1.15} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
+            Try Instant Demo (Poppi as Mafia Boss)
+          </Text>
         </TouchableOpacity>
       </View>
 
@@ -291,7 +294,9 @@ const hStyles = StyleSheet.create({
   ctaText: { fontSize: 15, fontFamily: "Inter_700Bold", color: GOLD, textAlign: "center" },
   roast: { backgroundColor: PAPER, borderRadius: 18, borderWidth: 2.5, borderColor: ESPRESSO, paddingVertical: 14, paddingHorizontal: 10, alignItems: "center", ...sticker(4) },
   roastText: { fontSize: 15, fontFamily: "Inter_700Bold", color: ESPRESSO, textAlign: "center" },
-  demoText: { fontSize: 13, fontFamily: "Inter_700Bold", color: ESPRESSO, textAlign: "center", textDecorationLine: "underline", paddingVertical: 4 },
+  demo: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingVertical: 4 },
+  demoIcon: { fontSize: 13 },
+  demoText: { flexShrink: 1, fontSize: 13, fontFamily: "Inter_700Bold", color: ESPRESSO, textDecorationLine: "underline" },
   voices: { backgroundColor: PAPER, borderRadius: 22, borderWidth: 2.5, borderColor: ESPRESSO, paddingVertical: 12, gap: 10, ...sticker(4) },
   sectionTitle: { fontSize: 17, fontFamily: "Inter_700Bold", color: ESPRESSO, letterSpacing: -0.3, paddingHorizontal: 14 },
   voiceRow: { gap: 8, paddingHorizontal: 14 },

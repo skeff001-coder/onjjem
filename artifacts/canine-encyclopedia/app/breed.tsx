@@ -31,6 +31,7 @@ import { resolvePhoto } from "@/lib/photoStore";
 import { Episode, getEpisodeVideo, makeAndShare, photoToBase64 } from "@/lib/episodeVideo";
 import { playVoice, stopVoice } from "@/lib/characterVoice";
 import { VOICE_PERSONAS, getPersona } from "@/lib/voicePersonas";
+import { PickerRow } from "@/components/PickerRow";
 import { getInnerVoice, InnerVoiceResult, getBreedKnowledge } from "@/lib/gemini";
 
 const { width } = Dimensions.get("window");
@@ -93,11 +94,11 @@ const stickerShadow = (offset = 4, color = INK) => ({
 });
 
 const SOCIALS = [
-  { id: "whatsapp",  label: "WhatsApp",  emoji: "💬", color: "#25D366", bg: "#25D36618" },
-  { id: "facebook",  label: "Facebook",  emoji: "📘", color: "#1877F2", bg: "#1877F218" },
-  { id: "tiktok",    label: "TikTok",    emoji: "🎵", color: "#ff0050",  bg: "#ff005018" },
-  { id: "instagram", label: "Instagram", emoji: "📸", color: "#C13584", bg: "#C1358418" },
-  { id: "more",      label: "More",      emoji: "↗️",  color: "#c9a84c", bg: "#c9a84c18" },
+  { id: "whatsapp",  label: "WhatsApp",  icon: "logo-whatsapp", color: "#25D366", bg: "#25D36618" },
+  { id: "facebook",  label: "Facebook",  icon: "logo-facebook", color: "#1877F2", bg: "#1877F218" },
+  { id: "tiktok",    label: "TikTok",    icon: "logo-tiktok", color: "#ff0050",  bg: "#ff005018" },
+  { id: "instagram", label: "Instagram", icon: "logo-instagram", color: "#C13584", bg: "#C1358418" },
+  { id: "more",      label: "More",      icon: "share-outline",  color: "#c9a84c", bg: "#c9a84c18" },
 ] as const;
 
 async function trackShare(platform: string, breed: string) {
@@ -196,7 +197,7 @@ function ShareStrip({ breed, dogName, episode }: ShareStripProps) {
           ? "Making the video, this takes about half a minute…"
           : episode
             ? `WhatsApp, TikTok and Instagram share ${dogName || "your dog"}'s Inner Voice video`
-            : `Tell your followers what breed ${dogName || "your dog"} is`}
+            : `Tell your followers ${dogName || "your dog"}'s breed`}
       </Text>
       <View style={shareStyles.row}>
         {SOCIALS.map((s) => (
@@ -209,7 +210,7 @@ function ShareStrip({ breed, dogName, episode }: ShareStripProps) {
             {filming === s.id ? (
               <ActivityIndicator color="#ffffff" size="small" />
             ) : (
-              <Text style={shareStyles.btnEmoji} allowFontScaling={false}>{s.emoji}</Text>
+              <Ionicons name={s.icon} size={24} color={s.id === "more" ? INK : "#ffffff"} />
             )}
             <Text style={[shareStyles.btnLabel, { color: s.id === "more" ? INK : "#ffffff" }]} numberOfLines={1} maxFontSizeMultiplier={1.15}>{s.label}</Text>
           </TouchableOpacity>
@@ -249,7 +250,6 @@ const shareStyles = StyleSheet.create({
     gap: 3,
     ...stickerShadow(2),
   },
-  btnEmoji: { fontSize: 20 },
   btnLabel: { fontSize: 13, fontFamily: "Inter_700Bold", letterSpacing: 0 },
 });
 
@@ -368,15 +368,17 @@ function InnerVoiceCard({
       </View>
 
       {/* Persona picker — saved for this dog and used every time */}
-      <Text style={[voiceStyles.sub, { color: colors.creamMuted }]}>
+      <Text style={[voiceStyles.sub, { color: colors.creamMuted }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
         {label}'s voice: {current.emoji} {current.label}
       </Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={voiceStyles.personaRow}>
-        {VOICE_PERSONAS.map((p) => {
+      <PickerRow
+        items={VOICE_PERSONAS}
+        selected={personaId}
+        contentContainerStyle={voiceStyles.personaRow}
+        renderItem={(p) => {
           const active = p.id === personaId;
           return (
             <TouchableOpacity
-              key={p.id}
               onPress={() => choosePersona(p.id)}
               activeOpacity={0.8}
               style={[
@@ -393,8 +395,8 @@ function InnerVoiceCard({
               </Text>
             </TouchableOpacity>
           );
-        })}
-      </ScrollView>
+        }}
+      />
 
       {result ? (
         <>

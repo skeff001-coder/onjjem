@@ -1,6 +1,7 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import sharp from "sharp";
+import { trimWhiteEdges } from "./trimWhite";
 import { fitSize, run, wrapCaption, esc } from "./episodeVideo";
 
 // Renders the 1080x1920 split-screen roast: Dog A on top, Dog B below. Whoever
@@ -33,11 +34,15 @@ export async function renderRoastVideo(o: RoastRenderOptions): Promise<{ duratio
 
   // Each dog's panel: sharp and double size (for a smooth zoom), and dimmed.
   for (let d = 0; d < 2; d++) {
-    const panel = await sharp(o.photos[d], { failOn: "none" })
+    const upright = await sharp(o.photos[d], { failOn: "none" })
       .rotate()
+      .resize(3000, 3000, { fit: "inside", withoutEnlargement: true })
       .flatten({ background: "#fff9ed" })
-      .resize(W * 2, HALF * 2, { fit: "cover", position: "attention" })
       .toColourspace("srgb")
+      .png({ compressionLevel: 1 })
+      .toBuffer();
+    const panel = await sharp(await trimWhiteEdges(upright))
+      .resize(W * 2, HALF * 2, { fit: "cover", position: "attention" })
       .png({ compressionLevel: 1 })
       .toBuffer();
     await writeFile(file(`on${d}.png`), panel);
