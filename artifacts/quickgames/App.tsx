@@ -1,5 +1,5 @@
-import React from 'react';
-import { View } from 'react-native';
+import React, { useEffect } from 'react';
+import { Alert, AppState, View } from 'react-native';
 import { NavigationContainer, DarkTheme } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useFonts } from 'expo-font';
@@ -14,6 +14,7 @@ import HallOfFameScreen from './screens/HallOfFameScreen';
 import HomeScreen from './screens/HomeScreen';
 import ShareScreen from './screens/ShareScreen';
 import StoreScreen from './screens/StoreScreen';
+import { checkForPurchases, onPacksArrived } from './lib/purchases';
 import type { Screens } from './types';
 import { C } from './ui/theme';
 
@@ -25,6 +26,20 @@ export default function App() {
     QGDisplay: require('./assets/fonts/QGDisplay.ttf'),
     QGText: require('./assets/fonts/QGText.ttf'),
   });
+  useEffect(() => {
+    const stopListening = onPacksArrived((packs) => {
+      Alert.alert('Your purchase has arrived!', `${packs.map((p) => p.label).join(' and ')} added.`);
+    });
+    checkForPurchases();
+    const appState = AppState.addEventListener('change', (state) => {
+      if (state === 'active') checkForPurchases();
+    });
+    return () => {
+      stopListening();
+      appState.remove();
+    };
+  }, []);
+
   // If a font ever fails to load, carry on with the phone's own font rather than a blank screen.
   if (!ready && !failed) return <View style={{ flex: 1, backgroundColor: C.bg }} />;
 

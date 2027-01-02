@@ -3,34 +3,12 @@ import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Purchases, { type PurchasesPackage } from 'react-native-purchases';
 import { Icon, type IconName } from '../art/icons';
-import { changeCredits, loadCredits, STARTER, type Credits } from '../lib/credits';
+import { loadCredits, STARTER, type Credits } from '../lib/credits';
 import { buzz } from '../lib/haptics';
+import { buyPack, configurePurchases, GAME_PACKS, onPacksArrived, POWER_PACKS, type Product } from '../lib/purchases';
 import type { ScreenProps } from '../types';
 import { Card, Fill, TopBar, Txt } from '../ui/kit';
 import { C } from '../ui/theme';
-
-const REVENUECAT_IOS_KEY = 'appl_uXlJeiiSsMbfvSPyanijeXzukjl';
-
-let purchasesConfigured = false;
-function configurePurchases() {
-  if (purchasesConfigured) return;
-  Purchases.configure({ apiKey: REVENUECAT_IOS_KEY });
-  purchasesConfigured = true;
-}
-
-// ── In-app purchases (6 in total). `id` is the package name in RevenueCat. ──
-type Product = { id: string; label: string; price: string; badge?: string; games?: number; shields?: number; rockets?: number };
-
-const GAME_PACKS: Product[] = [
-  { id: 'game_1', label: '1 Game', games: 1, price: '49p' },
-  { id: 'game_3', label: '3 Games', games: 3, price: '99p', badge: 'POPULAR' },
-  { id: 'game_8', label: '8 Games', games: 8, price: '£1.99', badge: 'VALUE' },
-  { id: 'game_20', label: '20 Games', games: 20, price: '£3.99', badge: 'BEST VALUE' },
-];
-const POWER_PACKS: Product[] = [
-  { id: 'power_mini', label: 'Mini Power Pack', shields: 2, rockets: 2, price: '99p' },
-  { id: 'power_full', label: 'Power Pack', shields: 10, rockets: 10, price: '£4.99', badge: 'BEST VALUE' },
-];
 
 const OWNED: { icon: IconName; key: keyof Credits; label: string }[] = [
   { icon: 'game', key: 'gamesRemaining', label: 'Games' },
@@ -70,6 +48,9 @@ export default function StoreScreen({ navigation }: ScreenProps<'Store'>) {
   useEffect(() => {
     loadCredits().then(setCredits);
     loadOfferings();
+    return onPacksArrived(() => {
+      loadCredits().then(setCredits);
+    });
   }, [loadOfferings]);
 
   /** The real price from the App Store, or the built-in one until it loads. */
@@ -85,22 +66,16 @@ export default function StoreScreen({ navigation }: ScreenProps<'Store'>) {
         Alert.alert('Store not ready', 'We could not reach the App Store. Please check your internet connection and try again.');
         return;
       }
-      try {
-        await Purchases.purchasePackage(pkg);
-      } catch (e) {
-        if (!(e as { userCancelled?: boolean }).userCancelled) {
-          console.log('Purchase failed', e);
-          Alert.alert('Purchase failed', 'Your payment was not completed. You have not been charged.');
-        }
-        return;
+      const result = await buyPack(p, pkg);
+      if (result === 'added') {
+        setCredits(await loadCredits());
+        buzz.win();
+        Alert.alert('Success!', `${p.label} added!`);
+      } else if (result === 'waiting') {
+        Alert.alert('Waiting for approval', `Your ${p.label} will be added when the purchase is approved.`);
+      } else if (result === 'failed') {
+        Alert.alert('Purchase not completed', 'If you were charged, your pack will be added the next time you open the app.');
       }
-      setCredits(await changeCredits((c) => ({
-        gamesRemaining: c.gamesRemaining + (p.games || 0),
-        shields: c.shields + (p.shields || 0),
-        rockets: c.rockets + (p.rockets || 0),
-      })));
-      buzz.win();
-      Alert.alert('Success!', `${p.label} added!`);
     } finally {
       busy.current = false;
       setBuying(null);
