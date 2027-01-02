@@ -1,13 +1,17 @@
 // What sits over the game before it starts, when lives run out, and at the end.
-import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Animated, Easing, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
 import { EnemySprite } from '../art/enemies';
 import { Icon, type IconName } from '../art/icons';
 import { GoalSprite } from '../art/items';
 import { Btn, NATIVE, Txt } from '../ui/kit';
 import { C } from '../ui/theme';
-import { GOAL_LABEL, LABEL, type Design } from './catalog';
+import { loadCredits, waitText, type Credits } from '../lib/credits';
+import { onPacksArrived } from '../lib/purchases';
+import { GOAL_LABEL, LABEL, properName, type Design } from './catalog';
 import type { Stats } from './engine';
+import { Offer } from './Offer';
 
 const num = (n: number) => n.toLocaleString('en-GB');
 
@@ -20,10 +24,11 @@ const useIn = () => {
   return { opacity: t.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, 1, 1] }), transform: [{ scale: t.interpolate({ inputRange: [0, 1], outputRange: [0.86, 1] }) }] };
 };
 
-export function StartCard({ design, shields, rockets, target, top }: { design: Design; shields: number; rockets: number; target?: number; top: number }) {
+export function StartCard({ design, shields, rockets, blitz, target, top }: { design: Design; shields: number; rockets: number; blitz: boolean; target?: number; top: number }) {
   const pulse = useRef(new Animated.Value(0)).current;
   const show = useIn();
   const short = useShort();
+  const name = properName(design.name);
   const art = short ? 38 : 46;
   useEffect(() => {
     const a = Animated.loop(Animated.sequence([
@@ -37,7 +42,8 @@ export function StartCard({ design, shields, rockets, target, top }: { design: D
     <View pointerEvents="none" style={[StyleSheet.absoluteFill, { paddingTop: short ? top - 14 : top }]}>
       <Animated.View style={[styles.start, short && { gap: 3 }, show]}>
         {target ? <Txt v="display" size={short ? 15 : 17} color={C.gold} center style={styles.shade}>{`FRIEND CHALLENGE: BEAT ${num(target)}`}</Txt> : null}
-        <Txt v="display" size={short ? 32 : 40} center numberOfLines={short ? 1 : 2} adjustsFontSizeToFit minimumFontScale={0.55} style={styles.shade}>{design.name}</Txt>
+        <Txt v="display" size={name ? (short ? 15 : 17) : short ? 29 : 36} color={C.cyan} center numberOfLines={1} style={styles.shade}>{blitz ? '30-SECOND BLITZ' : 'ENDLESS MODE'}</Txt>
+        {name ? <Txt v="display" size={short ? 32 : 40} center numberOfLines={short ? 1 : 2} adjustsFontSizeToFit minimumFontScale={0.55} style={styles.shade}>{name}</Txt> : null}
         <View style={styles.mission}>
           <View style={styles.missionRow}>
             <EnemySprite enemy={design.enemy} size={art} />
@@ -122,35 +128,54 @@ type OverProps = {
   score: number;
   stats: Stats;
   target?: number;
+  /** This run was a 30-second Blitz, and whether the clock ran out. */
+  blitz: boolean;
+  timeUp: boolean;
   onAgain: () => void;
   onChallenge: () => void;
   onFame: () => void;
   onHome: () => void;
 };
 
-export function OverCard({ name, score, stats, target, onAgain, onChallenge, onFame, onHome }: OverProps) {
+export function OverCard({ name, score, stats, target, blitz, timeUp, onAgain, onChallenge, onFame, onHome }: OverProps) {
   const won = !!target && score > target;
   const short = useShort();
-  const title = !target ? 'GAME OVER' : won ? 'YOU WIN!' : 'SO CLOSE!';
-  const note = !target ? name : won ? `You beat your friend by ${num(score - target)}` : `${num(target - score + 1)} more to take the lead`;
+  const [credits, setCredits] = useState<Credits | null>(null);
+  const refresh = useCallback(() => { loadCredits().then(setCredits); }, []);
+  useFocusEffect(refresh); // also after a visit to the Store
+  useEffect(() => onPacksArrived(refresh), [refresh]);
+  const title = target ? (won ? 'YOU WIN!' : 'SO CLOSE!') : timeUp ? "TIME'S UP!" : 'GAME OVER';
+  const note = !target ? properName(name) : won ? `You beat your friend by ${num(score - target)}` : `${num(target - score + 1)} more to take the lead`;
+  // playing your own game again uses a game; a friend's challenge is always free
+  const paid = credits?.gamesRemaining ?? 0;
+  const games = paid + (credits?.freeGames ?? 0);
+  const againSub = target ? 'Free' : paid > 0 ? (paid === 1 ? 'Endless Mode, uses your last game' : `Endless Mode, uses 1 of your ${paid} games`) : 'Uses your free 30-second game';
+  const offer = blitz && credits !== null && paid === 0; // no need to sell Endless Mode to someone who has it
   return (
     <View style={styles.cover}>
-      <Animated.View style={[styles.panel, useIn()]}>
-        {won ? <Icon name="crown" size={short ? 42 : 54} /> : null}
-        <Txt v="display" size={38} color={won ? C.gold : C.text} center>{title}</Txt>
-        <Txt size={15} color={C.dim} center numberOfLines={2}>{note}</Txt>
-        <CountUp to={score} color={won ? C.gold : C.cyan} size={short ? 56 : 72} />
-        <View style={styles.stats}>
-          <Stat icon="check" value={num(stats.dodged)} label="Dodged" />
-          <Stat icon="target" value={num(stats.closeCalls)} label="Close calls" />
-          <Stat icon="bolt" value={`x${Math.max(1, stats.bestCombo)}`} label="Best combo" />
-        </View>
-        <Btn label={target ? 'CHALLENGE BACK' : 'CHALLENGE A FRIEND'} icon="share" kind="hot" size="lg" onPress={onChallenge} style={styles.wide} />
-        <Btn label="PLAY AGAIN" icon="play" kind="cool" onPress={onAgain} style={styles.wide} />
-        <View style={styles.pair}>
-          <Btn label="SCORES" icon="trophy" kind="plain" size="sm" onPress={onFame} style={{ flex: 1 }} />
-          <Btn label="HOME" kind="plain" size="sm" onPress={onHome} style={{ flex: 1 }} />
-        </View>
+      <Animated.View style={[styles.panel, { maxHeight: '94%' }, useIn()]}>
+        <ScrollView showsVerticalScrollIndicator={false} style={{ alignSelf: 'stretch' }} contentContainerStyle={{ alignItems: 'center' }}>
+          {won ? <Icon name="crown" size={short ? 36 : 48} /> : null}
+          <Txt v="display" size={short ? 30 : 38} color={won ? C.gold : C.text} center>{title}</Txt>
+          {note ? <Txt size={15} color={C.dim} center numberOfLines={2}>{note}</Txt> : null}
+          <CountUp to={score} color={won ? C.gold : C.cyan} size={short ? 46 : blitz ? 60 : 72} />
+          {short && blitz ? null : (
+            <View style={styles.stats}>
+              <Stat icon="check" value={num(stats.dodged)} label="Dodged" />
+              <Stat icon="target" value={num(stats.closeCalls)} label="Close calls" />
+              <Stat icon="bolt" value={`x${Math.max(1, stats.bestCombo)}`} label="Best combo" />
+            </View>
+          )}
+          <Btn label={target ? 'CHALLENGE BACK' : 'CHALLENGE A FRIEND'} icon="share" kind="hot" size={short ? 'md' : 'lg'} onPress={onChallenge} style={styles.wide} />
+          {offer ? <Offer onAdded={refresh} /> : null}
+          {target || games > 0 ? <Btn label="PLAY AGAIN" icon="play" kind="cool" onPress={onAgain} sub={againSub} style={styles.wide} /> : null}
+          {!target && !blitz && credits && games === 0 ? <Btn label="GET MORE GAMES" icon="store" kind="cool" onPress={onAgain} style={styles.wide} /> : null}
+          {!target && credits?.freeAt ? <Txt size={13.5} color={C.dim} center style={{ marginTop: 9 }}>{`Next free game in ${waitText(credits.freeAt)}`}</Txt> : null}
+          <View style={styles.pair}>
+            <Btn label="SCORES" icon="trophy" kind="plain" size="sm" onPress={onFame} style={{ flex: 1 }} />
+            <Btn label="HOME" kind="plain" size="sm" onPress={onHome} style={{ flex: 1 }} />
+          </View>
+        </ScrollView>
       </Animated.View>
     </View>
   );

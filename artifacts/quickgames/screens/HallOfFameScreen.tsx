@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '../art/icons';
+import { NO_NAME } from '../game/catalog';
 import { buzz } from '../lib/haptics';
 import { addScore, loadScores, type Entry } from '../lib/scores';
 import type { ScreenProps } from '../types';
@@ -37,7 +38,7 @@ export default function HallOfFameScreen({ route, navigation }: ScreenProps<'Hal
     const date = played ?? new Date().toISOString();
     setSaved(date);
     try {
-      setEntries(await addScore({ initials: initials.join(''), score, gameName: gameName || 'My Game', date }));
+      setEntries(await addScore({ initials: initials.join(''), score, gameName: gameName || NO_NAME, date }));
       buzz.win();
     } catch (e) {
       console.log('Could not save score', e);

@@ -1,11 +1,10 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import React, { useCallback, useEffect, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Purchases, { type PurchasesPackage } from 'react-native-purchases';
 import { Icon, type IconName } from '../art/icons';
 import { loadCredits, STARTER, type Credits } from '../lib/credits';
-import { buzz } from '../lib/haptics';
-import { buyPack, configurePurchases, GAME_PACKS, onPacksArrived, POWER_PACKS, type Product } from '../lib/purchases';
+import { GAME_PACKS, onPacksArrived, POWER_PACKS } from '../lib/purchases';
+import { usePacks } from '../lib/usePacks';
 import type { ScreenProps } from '../types';
 import { Card, Fill, TopBar, Txt } from '../ui/kit';
 import { C } from '../ui/theme';
@@ -28,59 +27,13 @@ const Badge = ({ text }: { text?: string }) =>
 export default function StoreScreen({ navigation }: ScreenProps<'Store'>) {
   const insets = useSafeAreaInsets();
   const [credits, setCredits] = useState<Credits>(STARTER);
-  const [packages, setPackages] = useState<Record<string, PurchasesPackage>>({});
-  const [buying, setBuying] = useState<string | null>(null);
-  const busy = useRef(false);
-
-  const loadOfferings = useCallback(async () => {
-    const map: Record<string, PurchasesPackage> = {};
-    try {
-      configurePurchases();
-      const offerings = await Purchases.getOfferings();
-      offerings.current?.availablePackages.forEach((p) => { map[p.identifier] = p; });
-      setPackages(map);
-    } catch (e) {
-      console.log('Could not load the store', e);
-    }
-    return map;
-  }, []);
+  const refresh = useCallback(() => { loadCredits().then(setCredits); }, []);
+  const { priceOf, buy, buying } = usePacks(refresh);
 
   useEffect(() => {
-    loadCredits().then(setCredits);
-    loadOfferings();
-    return onPacksArrived(() => {
-      loadCredits().then(setCredits);
-    });
-  }, [loadOfferings]);
-
-  /** The real price from the App Store, or the built-in one until it loads. */
-  const priceOf = (p: Product) => packages[p.id]?.product?.priceString || p.price;
-
-  const buy = async (p: Product) => {
-    if (busy.current) return;
-    busy.current = true;
-    setBuying(p.id);
-    try {
-      const pkg = packages[p.id] || (await loadOfferings())[p.id];
-      if (!pkg) {
-        Alert.alert('Store not ready', 'We could not reach the App Store. Please check your internet connection and try again.');
-        return;
-      }
-      const result = await buyPack(p, pkg);
-      if (result === 'added') {
-        setCredits(await loadCredits());
-        buzz.win();
-        Alert.alert('Success!', `${p.label} added!`);
-      } else if (result === 'waiting') {
-        Alert.alert('Waiting for approval', `Your ${p.label} will be added when the purchase is approved.`);
-      } else if (result === 'failed') {
-        Alert.alert('Purchase not completed', 'If you were charged, your pack will be added the next time you open the app.');
-      }
-    } finally {
-      busy.current = false;
-      setBuying(null);
-    }
-  };
+    refresh();
+    return onPacksArrived(refresh);
+  }, [refresh]);
 
   return (
     <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: insets.top }}>
@@ -90,13 +43,14 @@ export default function StoreScreen({ navigation }: ScreenProps<'Store'>) {
           {OWNED.map((o) => (
             <View key={o.key} style={{ flex: 1, alignItems: 'center' }}>
               <Icon name={o.icon} size={31} />
-              <Txt v="display" size={25} center color={C.cyan}>{credits[o.key]}</Txt>
+              <Txt v="display" size={25} center color={C.cyan}>{o.key === 'gamesRemaining' ? credits.gamesRemaining + credits.freeGames : credits[o.key]}</Txt>
               <Txt size={12} color={C.dim} center>{o.label}</Txt>
             </View>
           ))}
         </Card>
 
         <Txt v="display" size={21} style={styles.head}>GAME PACKS</Txt>
+        <Txt size={14} color={C.dim} style={{ marginBottom: 10, marginTop: -4 }}>Bought games play in Endless Mode, with no 30-second limit. Your shields and rockets work there too.</Txt>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
           {GAME_PACKS.map((p) => (
             <Pressable key={p.id} accessibilityRole="button" accessibilityLabel={`${p.label}, ${priceOf(p)}`} onPress={() => buy(p)} style={({ pressed }) => [styles.pack, { opacity: pressed ? 0.75 : 1 }]}>

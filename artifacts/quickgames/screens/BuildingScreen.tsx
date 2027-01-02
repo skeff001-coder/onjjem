@@ -14,7 +14,7 @@ import { C } from '../ui/theme';
 const BUILD_MS = 3800;
 
 export default function BuildingScreen({ route, navigation }: ScreenProps<'Building'>) {
-  const { design } = route.params;
+  const { design, blitz } = route.params;
   const { width: W } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const [line, setLine] = useState(0);
@@ -32,9 +32,9 @@ export default function BuildingScreen({ route, navigation }: ScreenProps<'Build
   useEffect(() => {
     Animated.timing(t, { toValue: 1, duration: BUILD_MS, easing: Easing.inOut(Easing.quad), useNativeDriver: NATIVE }).start();
     const step = setInterval(() => { buzz.light(); setLine((n) => n + 1); }, BUILD_MS / 6);
-    const done = setTimeout(() => { buzz.win(); navigation.replace('Game', { design, seed: newSeed() }); }, BUILD_MS + 250);
+    const done = setTimeout(() => { buzz.win(); navigation.replace('Game', { design, seed: newSeed(), blitz }); }, BUILD_MS + 250);
     return () => { clearInterval(step); clearTimeout(done); };
-  }, [design, navigation, t]);
+  }, [blitz, design, navigation, t]);
 
   const pop = (at: number) => ({
     opacity: t.interpolate({ inputRange: [0, at, at + 0.08, 1], outputRange: [0, 0, 1, 1] }),

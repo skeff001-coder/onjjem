@@ -10,7 +10,7 @@ export type Challenge = { design: Omit<Design, 'name'>; seed: number; score: num
 
 /** No I, L, O or U, so letters and numbers are never mixed up. */
 const ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
-const VERSION = 1;
+const VERSION = 2; // 2: the score to beat is a 30-second score
 export const SCORE_MAX = (1 << 20) - 1;
 
 export const APP_STORE_URL = 'https://apps.apple.com/app/id6807554956';

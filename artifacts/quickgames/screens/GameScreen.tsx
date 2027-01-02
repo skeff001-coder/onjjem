@@ -10,13 +10,13 @@ import { ENEMY_ART, EnemySprite } from '../art/enemies';
 import { Flame, GOAL_ART, GoalSprite, POWER_ART, PowerOrb, PowerRing, RocketShot, ShieldBubble, type PowerId } from '../art/items';
 import { RIDE_ART, RIDE_CX, RIDE_CY, RIDE_W, RideSprite } from '../art/rides';
 import type { EnemyId, GoalId } from '../game/catalog';
-import { Engine, FIRE_LEN, GOAL_SLOTS, OBSTACLE_SLOTS, ORBS, ROCKET_SLOTS, TWIN_DX, VARIANTS, type GameEvent } from '../game/engine';
+import { BLITZ_MS, Engine, FIRE_LEN, GOAL_SLOTS, OBSTACLE_SLOTS, ORBS, ROCKET_SLOTS, TWIN_DX, VARIANTS, type GameEvent } from '../game/engine';
 import { Edges, Fx, Shadow, SpeedLines, Trail, type FlashHandle, type FxHandle, type LinesHandle, type TrailHandle } from '../game/fx';
 import { Hud, type HudState } from '../game/Hud';
 import { ContinueCard, OverCard, StartCard } from '../game/Overlays';
 import { park, place } from '../game/place';
 import { groundHeight, Scene, type SceneHandle } from '../game/Scene';
-import { changeCredits, loadCredits } from '../lib/credits';
+import { changeCredits, loadCredits, spendGame } from '../lib/credits';
 import { buzz } from '../lib/haptics';
 import type { ScreenProps } from '../types';
 
@@ -24,8 +24,8 @@ const RIDE_SIZE = 100; // width of the ride on screen
 const K = RIDE_SIZE / RIDE_W; // drawing units to points
 const DRAG = 1.3; // the ride moves a bit further than the finger, so you never have to stretch
 
-// Friend challenges are a fair fight: same start for everyone, nothing used from your own stock.
-const CHALLENGE_SHIELDS = 3;
+// 30-second games are a fair fight: same start for everyone, nothing used from your own stock.
+const BLITZ_SHIELDS = 3;
 
 // ── Sprites ──
 
@@ -66,7 +66,7 @@ const OrbSlot = React.memo(
 );
 
 type Phase = 'ready' | 'play' | 'continue' | 'over';
-const startHud = (e: Engine): HudState => ({ score: 0, lives: e.lives, shields: e.shields, rockets: e.rockets, combo: 0, power: null });
+const startHud = (e: Engine): HudState => ({ score: 0, lives: e.lives, shields: e.shields, rockets: e.rockets, combo: 0, power: null, time: e.o.blitz ? BLITZ_MS / 1000 : null });
 
 export default function GameScreen({ route, navigation }: ScreenProps<'Game'>) {
   const { design, seed, target } = route.params;
@@ -74,18 +74,22 @@ export default function GameScreen({ route, navigation }: ScreenProps<'Game'>) {
   const insets = useSafeAreaInsets();
   const safeTop = Math.max(insets.top, 10);
   const ground = groundHeight(H);
-  const top = safeTop + 62;
+  const top = safeTop + 86; // clear of the score, the clock and the target
   const bottom = H - ground + 10;
   const ride = RIDE_ART[design.ride];
   const foe = ENEMY_ART[design.enemy];
 
+  const blitz = useRef(route.params.blitz || !!target); // can change with "Play again"
+  const timeUp = useRef(false);
+  const restarting = useRef(false);
+
   const makeEngine = useCallback(
-    (shields: number, rockets: number) => new Engine({ width: W, top, bottom, seed, shields, rockets, target }),
+    (shields: number, rockets: number) => new Engine({ width: W, top, bottom, seed, shields, rockets, target, blitz: blitz.current }),
     [W, top, bottom, seed, target],
   );
 
   const engine = useRef<Engine>();
-  if (!engine.current) engine.current = makeEngine(target ? CHALLENGE_SHIELDS : 0, 0);
+  if (!engine.current) engine.current = makeEngine(blitz.current ? BLITZ_SHIELDS : 0, 0);
 
   const [phase, setPhaseState] = useState<Phase>('ready');
   const phaseRef = useRef<Phase>('ready');
@@ -133,19 +137,20 @@ export default function GameScreen({ route, navigation }: ScreenProps<'Game'>) {
   // ── Saved shields and rockets ──
   const prepare = useCallback(async () => {
     loaded.current = false;
-    const c = target ? null : await loadCredits();
+    const c = blitz.current ? null : await loadCredits();
     stock.current = { shields: c?.shields ?? 0, rockets: c?.rockets ?? 0, continues: c?.continueTokens ?? 0 };
-    engine.current = makeEngine(c ? c.shields : CHALLENGE_SHIELDS, c ? c.rockets : 0);
+    engine.current = makeEngine(c ? c.shields : BLITZ_SHIELDS, c ? c.rockets : 0);
+    timeUp.current = false;
     continued.current = false;
     trail.current?.reset();
     hudRef.current = startHud(engine.current);
     setHud(hudRef.current);
     loaded.current = true;
-  }, [makeEngine, target]);
+  }, [makeEngine]);
 
   /** Take used shields and rockets off the saved total. Ones picked up in the game are used first. */
   const settle = useCallback(() => {
-    if (target) return;
+    if (blitz.current) return;
     const g = engine.current!;
     const s = stock.current;
     const shields = Math.min(s.shields, g.shields);
@@ -155,7 +160,7 @@ export default function GameScreen({ route, navigation }: ScreenProps<'Game'>) {
     s.shields = shields;
     s.rockets = rockets;
     changeCredits((c) => ({ shields: Math.max(0, c.shields - ds), rockets: Math.max(0, c.rockets - dr) })).catch(() => {});
-  }, [target]);
+  }, []);
 
   useEffect(() => { prepare(); }, [prepare]);
   useEffect(() => () => clearTimeout(crash.current), []);
@@ -227,13 +232,24 @@ export default function GameScreen({ route, navigation }: ScreenProps<'Game'>) {
         buzz.win();
         f?.burst(W * 0.3, top + 90, ['#FFD23F', '#FF4D8D', '#FFFFFF', '#3DF3FF'], 1.3);
         f?.burst(W * 0.7, top + 120, ['#2BFFA0', '#FFD23F', '#FFFFFF', '#8F5CFF'], 1.3);
-        f?.pop(W / 2, top + 130, { text: "YOU'RE IN THE LEAD!", color: '#FFD23F', size: 27 });
+        f?.pop(W / 2, top + 150, { text: 'YOU BEAT THEIR SCORE!', color: '#FFD23F', size: 25 });
+        edges.current?.bright();
+        break;
+      case 'time':
+        settle();
+        timeUp.current = true;
+        played.current = new Date().toISOString();
+        edges.current?.mood(null);
+        edges.current?.bright();
+        buzz.win();
+        f?.pop(W / 2, top + 190, { text: "TIME'S UP!", color: '#5CF6FF', size: 32 });
+        crash.current = setTimeout(() => setPhase('over'), 650);
         break;
       case 'over': {
         settle();
         played.current = new Date().toISOString();
         edges.current?.mood(null);
-        const more = !continued.current && stock.current.continues > 0;
+        const more = !blitz.current && !continued.current && stock.current.continues > 0;
         if (!more) buzz.lose();
         // let the crash play out before covering it up
         crash.current = setTimeout(() => setPhase(more ? 'continue' : 'over'), 650);
@@ -323,9 +339,11 @@ export default function GameScreen({ route, navigation }: ScreenProps<'Game'>) {
     const p = hudRef.current;
     const kind = g.onFire ? 'fire' : g.inSlowMo ? 'slow' : null;
     const power = kind ? (p.power?.kind === kind && p.power.id === powerId.current ? p.power : { kind, ms: kind === 'fire' ? g.fireUntil - g.now : g.slowUntil - g.now, id: powerId.current } as const) : null;
-    if (p.score !== g.score || p.lives !== g.lives || p.shields !== g.shields || p.rockets !== g.rockets || p.combo !== g.combo || p.power !== power) {
+    const time = g.o.blitz ? Math.ceil(g.timeLeft / 1000) : null;
+    if (time !== p.time && time !== null && time <= 5 && time > 0) { buzz.tap(); edges.current?.tick(); }
+    if (p.time !== time || p.score !== g.score || p.lives !== g.lives || p.shields !== g.shields || p.rockets !== g.rockets || p.combo !== g.combo || p.power !== power) {
       if (p.power?.kind !== power?.kind) edges.current?.mood(power ? power.kind : null);
-      hudRef.current = { score: g.score, lives: g.lives, shields: g.shields, rockets: g.rockets, combo: g.combo, power };
+      hudRef.current = { score: g.score, lives: g.lives, shields: g.shields, rockets: g.rockets, combo: g.combo, power, time };
       setHud(hudRef.current);
     }
   }, []);
@@ -391,10 +409,20 @@ export default function GameScreen({ route, navigation }: ScreenProps<'Game'>) {
   const fire = useCallback(() => { engine.current!.fireRocket(); }, []);
   // (each of these checks the phase first, so a double tap or a tap just as the clock runs out counts once)
   const again = async () => {
-    if (phaseRef.current !== 'over' || !loaded.current) return;
-    await prepare();
-    finger.current = null;
-    setPhase('ready');
+    if (phaseRef.current !== 'over' || !loaded.current || restarting.current) return;
+    restarting.current = true;
+    try {
+      if (!target) {
+        const used = await spendGame();
+        if (!used) { navigation.navigate('Store'); return; }
+        blitz.current = used === 'free';
+      }
+      await prepare();
+      finger.current = null;
+      setPhase('ready');
+    } finally {
+      restarting.current = false;
+    }
   };
   const keepGoing = () => {
     if (phaseRef.current !== 'continue') return;
@@ -455,7 +483,7 @@ export default function GameScreen({ route, navigation }: ScreenProps<'Game'>) {
 
       <View collapsable={false} style={StyleSheet.absoluteFill} onTouchStart={touchStart} onTouchMove={touchMove} onTouchEnd={touchEnd} onTouchCancel={touchEnd} />
 
-      {phase === 'ready' ? <StartCard design={design} shields={hud.shields} rockets={hud.rockets} target={target} top={safeTop + 92} /> : null}
+      {phase === 'ready' ? <StartCard design={design} shields={hud.shields} rockets={hud.rockets} blitz={blitz.current} target={target} top={safeTop + 108} /> : null}
       <Hud hud={hud} top={safeTop} bottom={Math.max(insets.bottom, 8)} target={target} playing={phase === 'play'} onQuit={home} onFire={fire} />
       {phase === 'continue' ? <ContinueCard score={hud.score} onContinue={keepGoing} onEnd={giveUp} /> : null}
       {phase === 'over' ? (
@@ -464,8 +492,10 @@ export default function GameScreen({ route, navigation }: ScreenProps<'Game'>) {
           score={hud.score}
           stats={engine.current.stats}
           target={target}
+          blitz={blitz.current}
+          timeUp={timeUp.current}
           onAgain={again}
-          onChallenge={() => navigation.navigate('Share', { design, seed, score: hud.score, stats: engine.current!.stats })}
+          onChallenge={() => navigation.navigate('Share', { design, seed, score: engine.current!.mark, total: hud.score, beat: target && hud.score > target ? target : undefined })}
           onFame={() => navigation.navigate('HallOfFame', { score: hud.score, gameName: design.name, played: played.current })}
           onHome={home}
         />

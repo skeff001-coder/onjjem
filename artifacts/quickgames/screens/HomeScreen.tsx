@@ -4,7 +4,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, type IconName } from '../art/icons';
 import { HEROES_LIST, RIDES, WORLDS } from '../game/catalog';
-import { loadCredits, type Credits } from '../lib/credits';
+import { loadCredits, waitText, type Credits } from '../lib/credits';
 import { buzz } from '../lib/haptics';
 import { loadScores, type Entry } from '../lib/scores';
 import type { ScreenProps } from '../types';
@@ -41,7 +41,19 @@ export default function HomeScreen({ navigation }: ScreenProps<'Home'>) {
     }, []),
   );
 
-  const games = credits?.gamesRemaining ?? 0;
+  const paid = credits?.gamesRemaining ?? 0;
+  const games = paid + (credits?.freeGames ?? 0);
+  // while waiting for the free game, keep the time up to date
+  const [, setTick] = useState(0);
+  const freeAt = credits?.freeAt ?? 0;
+  useEffect(() => {
+    if (!freeAt) return;
+    const id = setInterval(() => {
+      if (Date.now() >= freeAt) loadCredits().then(setCredits);
+      else setTick((n) => n + 1);
+    }, 5000);
+    return () => clearInterval(id);
+  }, [freeAt]);
 
   const build = () => {
     if (!credits || busy.current) return;
@@ -78,7 +90,7 @@ export default function HomeScreen({ navigation }: ScreenProps<'Home'>) {
           icon="bolt"
           size="lg"
           onPress={build}
-          sub={games > 0 ? `${games} game${games === 1 ? '' : 's'} left to build` : 'Get more games in the store'}
+          sub={!credits ? ' ' : paid > 0 ? `${paid} endless game${paid === 1 ? '' : 's'} to play` : games > 0 ? 'Free 30-second Blitz ready!' : freeAt ? `Next free game in ${waitText(freeAt)}` : 'Get more games in the store'}
         />
         <Btn label="GOT A FRIEND'S CODE?" icon="code" kind="cool" onPress={() => navigation.navigate('Code')} style={{ marginTop: 12 }} />
 

@@ -37,3 +37,8 @@ export const LABEL: Record<WorldId | RideId | HeroId | EnemyId, string> = {
 export const GOAL_LABEL: Record<GoalId, string> = {
   coins: 'Coins', stars: 'Stars', gems: 'Gems', hearts: 'Hearts', candy: 'Candy', trophies: 'Trophies',
 };
+
+/** What a game is called when the player skips naming it. */
+export const NO_NAME = 'My Game';
+/** The game's name, or nothing if it was never given a proper one. A single letter just looks like a mistake. */
+export const properName = (name: string) => (name.trim().length > 1 && name !== NO_NAME ? name.trim() : '');

@@ -42,7 +42,7 @@ export default function CodeScreen({ navigation }: ScreenProps<'Code'>) {
     if (!found) return;
     buzz.medium();
     const name = `${LABEL[found.design.world]} Showdown`;
-    navigation.replace('Game', { design: { ...found.design, name }, seed: found.seed, target: Math.max(1, found.score) });
+    navigation.replace('Game', { design: { ...found.design, name }, seed: found.seed, blitz: true, target: Math.max(1, found.score) });
   };
 
   return (
@@ -83,9 +83,9 @@ export default function CodeScreen({ navigation }: ScreenProps<'Code'>) {
             </View>
             <View style={styles.beat}>
               <Icon name="target" size={22} color={C.gold} />
-              <Txt v="display" size={24} color={C.gold}>{`BEAT ${found.score.toLocaleString('en-GB')}`}</Txt>
+              <Txt v="display" size={W < 350 ? 18 : 21} color={C.gold} numberOfLines={1}>{`BEAT ${found.score.toLocaleString('en-GB')} IN 30 SECONDS`}</Txt>
             </View>
-            <Txt size={14.5} color={C.dim} center>Same game, same obstacles. Everyone starts with 3 shields.</Txt>
+            <Txt size={14.5} color={C.dim} center>Free to play. The same game with the same obstacles. You get 3 shields.</Txt>
             <Btn label="TAKE THEM ON" icon="play" size="lg" onPress={play} style={{ marginTop: 14 }} />
           </View>
         ) : null}

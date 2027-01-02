@@ -24,6 +24,25 @@ const GAP_END = 560;
 const SIZE_START = 21; // obstacle radius
 const SIZE_END = 38;
 
+// ── The opening 30 seconds ──
+// Every game opens with the same fast 30 seconds, building to a peak. A free Blitz game is just
+// those 30 seconds; a bought game eases off for a breather, then carries on building. So a
+// friend's 30-second score is always a fair target, whichever kind of game it came from.
+export const BLITZ_MS = 30000; // in world time, so slow-mo slows the countdown too
+const BREATHER_MS = 10000;
+const RUSH_START = 1.25; // how much faster than the usual speed
+const RUSH_END = 1.6;
+const RUSH_GAP_START = 1000; // time between obstacles
+const RUSH_GAP_END = 520;
+
+const mix = (a: number, b: number, u: number) => a + (b - a) * u;
+/** 0 to 1 through the opening. */
+const through = (at: number) => Math.min(1, at / BLITZ_MS);
+/** 1 during the opening, then fading to 0. */
+const rushing = (at: number) => Math.max(0, Math.min(1, 1 - (at - BLITZ_MS) / BREATHER_MS));
+const rush = (at: number) => mix(1, mix(RUSH_START, RUSH_END, through(at)), rushing(at));
+const obstacleGap = (at: number) => mix(mix(GAP_START, GAP_END, Math.min(at / 60000, 1)), mix(RUSH_GAP_START, RUSH_GAP_END, through(at)), rushing(at));
+
 // ── Rules ──
 export const LIVES = 3;
 const SAFE_AFTER_HIT = 2000;
@@ -37,6 +56,7 @@ const PTS_GOAL = 10;
 const PTS_SMASH = 25;
 const PTS_NEAR = 50;
 const NEAR_GAP = 20; // how close counts as a close call, in points
+const NEAR_GAP_RUSH = 27; // a little more generous in the opening 30 seconds
 const COMBO_MS = 4500;
 export const COMBO_MAX = 5;
 
@@ -84,6 +104,7 @@ export type GameEvent =
   | { t: 'hit'; x: number; y: number }
   | { t: 'launch'; x: number; y: number }
   | { t: 'beat' }
+  | { t: 'time' }
   | { t: 'over' };
 
 export type EngineOptions = {
@@ -94,6 +115,8 @@ export type EngineOptions = {
   seed: number;
   shields: number;
   rockets: number;
+  /** A Blitz game stops after 30 seconds. */
+  blitz?: boolean;
   /** Score to beat in a challenge. */
   target?: number;
 };
@@ -106,6 +129,8 @@ export class Engine {
   readonly o: EngineOptions;
   running = false;
   score = 0;
+  /** Points scored in the first 30 seconds: what a friend is challenged to beat. */
+  mark = 0;
   lives = LIVES;
   shields: number;
   rockets: number;
@@ -170,19 +195,21 @@ export class Engine {
     this.shots = Array.from({ length: ROCKET_SLOTS }, () => ({ on: false, x: 0, y: 0 }));
     this.orbs = { shield: item(), rocket: item(), nuke: item(), slow: item(), twin: item(), fire: item() };
     const r = this.rOrb;
+    // early enough that there is something to grab in a 30-second game
     this.nextOrb = {
-      shield: 8000 + r.shield() * 6000,
-      rocket: 13000 + r.rocket() * 8000,
-      slow: 20000 + r.slow() * 8000,
-      twin: 26000 + r.twin() * 12000,
-      nuke: 30000,
-      fire: 34000 + r.fire() * 14000,
+      shield: 5000 + r.shield() * 3000,
+      rocket: 8000 + r.rocket() * 4000,
+      slow: 13000 + r.slow() * 5000,
+      twin: 16000 + r.twin() * 6000,
+      nuke: 21000,
+      fire: 22000 + r.fire() * 6000,
     };
   }
 
   get safe() { return this.now < this.safeUntil; }
   get onFire() { return this.now < this.fireUntil; }
   get inSlowMo() { return this.now < this.slowUntil; }
+  get timeLeft() { return Math.max(0, BLITZ_MS - this.clock); }
   get mult() { return Math.min(MAX_MULT, RAMP_BY ** (this.clock / RAMP_EVERY)); }
 
   start() { this.running = true; this.safeUntil = this.now + 600; }
@@ -215,6 +242,7 @@ export class Engine {
 
   private add(points: number) {
     this.score += points;
+    if (this.o.blitz || this.clock <= BLITZ_MS) this.mark += points;
     const target = this.o.target ?? 0;
     if (target > 0 && !this.beaten && this.score > target) {
       this.beaten = true;
@@ -281,7 +309,7 @@ export class Engine {
       g.y = g.baseY = clamp(mid + dy, top + GOAL_R, bottom - GOAL_R);
       g.born = at;
     }
-    return 2600 + d * 2200;
+    return (2600 + d * 2200) * mix(1, 0.7, rushing(at));
   }
 
   private spawnOrb(kind: PowerId) {
@@ -324,7 +352,7 @@ export class Engine {
     const held = this.now < this.punchUntil ? this.punch : 1;
     const wdt = dt * this.slow * held;
     this.clock += wdt;
-    this.speed = BASE_SPEED * this.mult;
+    this.speed = BASE_SPEED * this.mult * rush(this.clock);
     const move = this.speed * wdt;
     this.distance += move;
 
@@ -345,8 +373,7 @@ export class Engine {
     // (timed from the schedule, not the frame, so every phone gets the same sequence)
     if (this.clock >= this.nextObstacle) {
       this.spawnObstacle(this.nextObstacle);
-      const p = Math.min(this.nextObstacle / 60000, 1);
-      this.nextObstacle += GAP_START - (GAP_START - GAP_END) * p;
+      this.nextObstacle += obstacleGap(this.nextObstacle);
     }
     if (this.clock >= this.nextGoal) this.nextGoal += this.spawnGoals(this.nextGoal);
     for (const kind of ORBS) if (this.clock >= this.nextOrb[kind]) this.spawnOrb(kind);
@@ -354,6 +381,11 @@ export class Engine {
     this.moveShots(dt);
     this.moveItems(move, dt);
     this.moveObstacles(move);
+
+    if (this.o.blitz && this.running && this.clock >= BLITZ_MS) {
+      this.running = false;
+      this.events.push({ t: 'time' });
+    }
   }
 
   private moveShots(dt: number) {
@@ -446,8 +478,9 @@ export class Engine {
 
       // close call: it came within a whisker and is now moving away
       const gap = Math.hypot(dx, dy) * (1 - 1 / Math.max(f, 0.01));
-      if (this.safe && gap < NEAR_GAP) q.near = true;
-      if (!q.near && gap > q.nearest + 0.4 && q.nearest < NEAR_GAP && dx < q.r * 0.6) {
+      const whisker = this.clock < BLITZ_MS ? NEAR_GAP_RUSH : NEAR_GAP;
+      if (this.safe && gap < whisker) q.near = true;
+      if (!q.near && gap > q.nearest + 0.4 && q.nearest < whisker && dx < q.r * 0.6) {
         q.near = true;
         this.combo = Math.min(COMBO_MAX, this.combo + 1);
         this.comboUntil = this.now + COMBO_MS;

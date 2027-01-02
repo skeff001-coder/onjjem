@@ -278,7 +278,7 @@ export const SpeedLines = React.memo(
 // ───────────────────── Edges of the screen ─────────────────────
 
 export type Mood = 'fire' | 'slow' | null;
-export type FlashHandle = { near(): void; hurt(): void; bright(): void; mood(m: Mood): void };
+export type FlashHandle = { near(): void; hurt(): void; tick(): void; bright(): void; mood(m: Mood): void };
 
 export const Edges = React.memo(
   forwardRef<FlashHandle, { calm: boolean }>(function Edges({ calm }, ref) {
@@ -297,6 +297,7 @@ export const Edges = React.memo(
       return {
         near: () => flash(near, 0.75, 380),
         hurt: () => flash(hurt, 0.95, 620),
+        tick: () => flash(hurt, 0.5, 700),
         bright: () => flash(white, 0.7, 420),
         // a steady glow round the screen while FIRE or SLOW-MO is running
         mood: (m) => { ease(fire, m === 'fire' ? 0.5 : 0); ease(slow, m === 'slow' ? 0.5 : 0); },

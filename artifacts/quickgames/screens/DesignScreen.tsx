@@ -5,9 +5,9 @@ import { EnemySprite } from '../art/enemies';
 import { Icon } from '../art/icons';
 import { GoalSprite } from '../art/items';
 import { HeroSprite, RideSprite } from '../art/rides';
-import { ENEMIES, GOAL_LABEL, GOALS, HEROES_LIST, LABEL, RIDES, WORLDS, type Design, type EnemyId, type GoalId, type HeroId, type RideId, type WorldId } from '../game/catalog';
+import { ENEMIES, GOAL_LABEL, GOALS, HEROES_LIST, LABEL, NO_NAME, RIDES, WORLDS, type Design, type EnemyId, type GoalId, type HeroId, type RideId, type WorldId } from '../game/catalog';
 import { SCENES } from '../game/Scene';
-import { changeCredits } from '../lib/credits';
+import { spendGame } from '../lib/credits';
 import { buzz } from '../lib/haptics';
 import type { ScreenProps } from '../types';
 import { Btn, NATIVE, RoundBtn, Txt } from '../ui/kit';
@@ -22,7 +22,7 @@ const STEPS: { key: Key | 'name'; title: string; hint: string; options: readonly
   { key: 'hero', title: 'Pick your hero', hint: 'Who is in the driving seat?', options: HEROES_LIST },
   { key: 'enemy', title: 'Pick your enemies', hint: 'What will you be dodging?', options: ENEMIES },
   { key: 'goal', title: 'Set your goal', hint: 'What will you collect?', options: GOALS },
-  { key: 'name', title: 'Name your game', hint: 'Give it a cool name!', options: [] },
+  { key: 'name', title: 'Name your game', hint: 'Give it a cool name, or leave it blank.', options: [] },
 ];
 
 function Art({ step, id, size, hero }: { step: Key; id: string; size: number; hero: HeroId }) {
@@ -58,16 +58,18 @@ export default function DesignScreen({ navigation }: ScreenProps<'Design'>) {
     if (!last) { turn(step + 1); return; }
     building.current = true;
     // a game is only used up here, so changing your mind while choosing costs nothing
+    let used: 'paid' | 'free' | null = 'free';
     try {
-      await changeCredits((c) => ({ gamesRemaining: Math.max(0, c.gamesRemaining - 1) }));
+      used = await spendGame();
     } catch (e) {
       console.log('Could not update credits', e);
     }
-    navigation.replace('Building', { design: { ...(choices as Omit<Design, 'name'>), name: name.trim() || 'My Game' } });
+    if (!used) { building.current = false; navigation.navigate('Store'); return; }
+    navigation.replace('Building', { design: { ...(choices as Omit<Design, 'name'>), name: name.trim() || NO_NAME }, blitz: used === 'free' });
   };
   const back = () => (step === 0 ? navigation.goBack() : turn(step - 1));
 
-  const ready = s.key === 'name' ? name.trim().length > 0 : !!choices[s.key];
+  const ready = s.key === 'name' || !!choices[s.key]; // a name is optional
 
   return (
     <KeyboardAvoidingView behavior="padding" style={[styles.root, { paddingTop: insets.top }]}>
