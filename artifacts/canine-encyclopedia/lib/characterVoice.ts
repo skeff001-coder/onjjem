@@ -26,6 +26,9 @@ function getClip(lines: string[], persona: string): Promise<string> {
   return job;
 }
 
+/** Fetch a recording ahead of time so it plays without a gap. */
+export const prepareVoice = (lines: string[], persona: string) => getClip(lines, persona);
+
 export function stopVoice() {
   turn++;
   const old = player;

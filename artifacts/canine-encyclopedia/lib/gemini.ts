@@ -317,6 +317,35 @@ export async function startEpisodeVideo(body: {
   return data.id;
 }
 
+export interface RoastDogInput {
+  base64Image: string;
+  name?: string;
+  breed?: string;
+  persona: string;
+}
+
+export async function getRoastScript(dogA: RoastDogInput, dogB: RoastDogInput): Promise<string[]> {
+  const response = await fetch(`${getApiBase()}/api/roast-script`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ dogA, dogB }),
+  });
+  const data: any = await response.json().catch(() => ({}));
+  if (!response.ok || !Array.isArray(data.lines)) throw new Error("The roast couldn't be written. Please try again.");
+  return data.lines;
+}
+
+export async function startRoastVideo(dogA: RoastDogInput, dogB: RoastDogInput, lines: string[]): Promise<string> {
+  const response = await fetch(`${getApiBase()}/api/generate-roast-video`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ dogA, dogB, lines }),
+  });
+  const data: any = await response.json().catch(() => ({}));
+  if (!response.ok || !data.id) throw new Error(data.details ?? "The video couldn't be started.");
+  return data.id;
+}
+
 export interface EpisodeStatus {
   status: "working" | "ready" | "failed";
   voiced?: boolean;

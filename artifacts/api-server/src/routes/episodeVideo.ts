@@ -51,6 +51,49 @@ function findFont(): string {
   return hit;
 }
 
+const BUSY = { error: "Busy", details: "Lots of dogs are filming right now. Try again in a minute." };
+export const videosBusy = (res: Response) => {
+  if (waiting < MAX_WAITING) return false;
+  res.status(503).json(BUSY);
+  return true;
+};
+
+/**
+ * Queue a video. `render` runs when it is this job's turn and returns whether
+ * the video has its voices; the finished file is then served by the GET routes.
+ */
+export function queueVideo(
+  req: Request,
+  render: (paths: { file: string; workDir: string; ffmpegPath: string; fontPath: string }) => Promise<boolean>,
+): string {
+  const id = randomBytes(16).toString("hex");
+  const job: Job = { status: "working" };
+  const workDir = path.join(ROOT, id);
+  jobs.set(id, job);
+  waiting++;
+
+  queue = queue.then(async () => {
+    try {
+      await mkdir(workDir, { recursive: true });
+      const file = path.join(workDir, "video.mp4");
+      job.voiced = await render({ file, workDir, ffmpegPath: await findFfmpeg(), fontPath: findFont() });
+      job.file = file;
+      job.status = "ready";
+    } catch (e) {
+      req.log.error({ err: e }, "Video failed");
+      job.status = "failed";
+      job.error = "The video couldn't be made from this photo.";
+    } finally {
+      waiting--;
+      setTimeout(() => {
+        jobs.delete(id);
+        rm(workDir, { recursive: true, force: true }).catch(() => {});
+      }, KEEP_MS).unref();
+    }
+  });
+  return id;
+}
+
 router.post(
   "/generate-episode-video",
   rateLimit({ windowMs: 10 * 60 * 1000, max: 12 }),
@@ -65,19 +108,11 @@ router.post(
       res.status(400).json({ error: "lines must hold 1 to 45 words" });
       return;
     }
-    if (waiting >= MAX_WAITING) {
-      res.status(503).json({ error: "Busy", details: "Lots of dogs are filming right now. Try again in a minute." });
-      return;
-    }
+    if (videosBusy(res)) return;
 
     const { id: character, voice } = getCharacter(persona);
     const name = plain(dogName, 24);
     const photo = Buffer.from(base64Image, "base64");
-    const id = randomBytes(16).toString("hex");
-    const job: Job = { status: "working" };
-    const workDir = path.join(ROOT, id);
-    jobs.set(id, job);
-    waiting++;
 
     // Start the voice straight away; only the heavy render waits its turn.
     const speech = speakInCharacter(lines, character, (e) =>
@@ -87,38 +122,22 @@ router.post(
       return null;
     });
 
-    queue = queue.then(async () => {
-      try {
-        await mkdir(workDir, { recursive: true });
-        const audio = await speech;
-        const file = path.join(workDir, "video.mp4");
-        const made = await renderEpisodeVideo({
-          photo,
-          pcm: audio?.pcm ?? null,
-          pcmRate: audio?.rate ?? 24000,
-          tempo: 1, // already paced
-          lines,
-          dogName: name,
-          personaLabel: voice.label,
-          outPath: file,
-          workDir,
-          ffmpegPath: await findFfmpeg(),
-          fontPath: findFont(),
-        });
-        job.voiced = made.voiced;
-        job.file = file;
-        job.status = "ready";
-      } catch (e) {
-        req.log.error({ err: e }, "Episode video failed");
-        job.status = "failed";
-        job.error = "The video couldn't be made from this photo.";
-      } finally {
-        waiting--;
-        setTimeout(() => {
-          jobs.delete(id);
-          rm(workDir, { recursive: true, force: true }).catch(() => {});
-        }, KEEP_MS).unref();
-      }
+    const id = queueVideo(req, async ({ file, workDir, ffmpegPath, fontPath }) => {
+      const audio = await speech;
+      const made = await renderEpisodeVideo({
+        photo,
+        pcm: audio?.pcm ?? null,
+        pcmRate: audio?.rate ?? 24000,
+        tempo: 1, // already paced
+        lines,
+        dogName: name,
+        personaLabel: voice.label,
+        outPath: file,
+        workDir,
+        ffmpegPath,
+        fontPath,
+      });
+      return made.voiced;
     });
 
     res.status(202).json({ id });

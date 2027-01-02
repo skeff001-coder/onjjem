@@ -9,7 +9,9 @@ import { useColors } from "@/hooks/useColors";
 // "studio" and then scaled to fit the card.
 
 interface ProductMockupProps {
-  photoUri: string;
+  photoUri: string | null;
+  /** A photo of the same breed, shown if the dog's own photo is gone. */
+  sampleUri?: string | null;
 }
 
 const PRODUCTS = {
@@ -347,11 +349,9 @@ function CanvasScene({ uri }: { uri: string }) {
 
 // ── The section ──
 
-export function ProductMockup({ photoUri }: ProductMockupProps) {
+export function ProductMockup({ photoUri, sampleUri }: ProductMockupProps) {
   const colors = useColors();
-  // A saved photo can go missing from the phone. Then show no gifts at all,
-  // not blank products.
-  const [missing, setMissing] = useState<string | null>(null);
+  // No photo of their own: show a labelled sample of the breed, never blank products.
 
   const card = (id: keyof typeof PRODUCTS, scene: React.ReactNode, style?: object) => {
     const p = PRODUCTS[id];
@@ -375,19 +375,22 @@ export function ProductMockup({ photoUri }: ProductMockupProps) {
     );
   };
 
-  if (missing === photoUri) return null;
+  const sample = !photoUri;
+  const uri = photoUri ?? sampleUri;
+  if (!uri) return null;
 
   return (
     <View style={styles.container}>
-      <Image source={{ uri: photoUri }} style={styles.probe} onError={() => setMissing(photoUri)} />
       <Text style={[styles.heading, { color: colors.foreground }]}>See it as a gift</Text>
       <Text style={[styles.subheading, { color: colors.mutedForeground }]}>
-        A preview. Save your photo to your phone, then tap a product to upload it at ONJJEM.
+        {sample
+          ? "Shown with a sample dog, because your own dog's saved photo couldn't be found. Scan them again to see them here."
+          : "A preview. Save your photo to your phone, then tap a product to upload it at ONJJEM."}
       </Text>
-      {card("mug", <MugScene uri={photoUri} />)}
+      {card("mug", <MugScene uri={uri} />)}
       <View style={styles.row}>
-        {card("magnet", <MagnetScene uri={photoUri} />, styles.half)}
-        {card("canvas", <CanvasScene uri={photoUri} />, styles.half)}
+        {card("magnet", <MagnetScene uri={uri} />, styles.half)}
+        {card("canvas", <CanvasScene uri={uri} />, styles.half)}
       </View>
     </View>
   );
@@ -399,7 +402,6 @@ const styles = StyleSheet.create({
   subheading: { fontSize: 12, marginTop: 2, marginBottom: 14 },
   row: { flexDirection: "row", gap: 12, marginTop: 12 },
   half: { flex: 1 },
-  probe: { position: "absolute", width: 1, height: 1, opacity: 0 },
   caption: { alignItems: "center", marginTop: 8 },
   cardLabel: { fontSize: 13, fontWeight: "700", textAlign: "center" },
   cardPrice: { fontSize: 13, fontWeight: "700", marginTop: 1 },

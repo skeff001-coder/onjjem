@@ -137,6 +137,19 @@ export default function GalleryScreen() {
           </View>
         </View>
 
+        <TouchableOpacity
+          onPress={() => router.push("/roast")}
+          activeOpacity={0.88}
+          accessibilityRole="button"
+          style={{
+            marginHorizontal: 16, marginBottom: 20, backgroundColor: "#F5C242", borderRadius: 18,
+            borderWidth: 2.5, borderColor: "#3B2818", paddingVertical: 15, paddingHorizontal: 12, alignItems: "center",
+            shadowColor: "#3B2818", shadowOpacity: 1, shadowRadius: 0, shadowOffset: { width: 4, height: 4 },
+          }}
+        >
+          <Text maxFontSizeMultiplier={1.15} style={{ fontSize: 16, fontFamily: "Inter_700Bold", color: "#3B2818" }}>⚔️ 2-Dog Roast Battle</Text>
+        </TouchableOpacity>
+
         {/* Bundle prompt if not purchased */}
         {!hasMixedBreed && (
           <TouchableOpacity

@@ -60,6 +60,8 @@ function RootLayoutNav() {
         name="breed"
         options={{ headerShown: false, presentation: "card" }}
       />
+      <Stack.Screen name="roast" options={{ headerShown: false, presentation: "card" }} />
+      <Stack.Screen name="demo" options={{ headerShown: false, presentation: "card" }} />
       <Stack.Screen
         name="breed-search"
         options={{ headerShown: false, presentation: "card" }}

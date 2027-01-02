@@ -28,6 +28,7 @@ import * as Haptics from "expo-haptics";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useColors } from "@/hooks/useColors";
 import { waitForCapture } from "@/lib/captureBridge";
+import { restoreWithAlert } from "@/lib/restoreAlert";
 import { getOrRequestAppleUserId, getFreeScanStatus, consumeFreeScan } from "@/lib/freeScanAuth";
 import { useApp } from "@/context/AppContext";
 import { ScanButton } from "@/components/ScanButton";
@@ -50,7 +51,7 @@ import {
   type DogCartoonResult,
   type MoviePosterResult,
 } from "@/lib/gemini";
-import { persistPhoto } from "@/lib/photoStore";
+import { persistPhoto, resolvePhoto } from "@/lib/photoStore";
 import {
   useSubscription,
   PACKAGE_MIXED_BREED,
@@ -63,6 +64,7 @@ import {
   PRO_ALLOWANCE,
 } from "@/lib/revenuecat";
 import { COLLAGE_ONLY } from "@/constants/recordingMode";
+import { getPersona, VoicePersonaId } from "@/lib/voicePersonas";
 
 const { width, height } = Dimensions.get("window");
 const CARD_WIDTH = width - 32;
@@ -114,9 +116,9 @@ function useScannerDefs(): ScannerDef[] {
     () => [
       {
         id: "breed",
-        title: "Breed Identifier",
-        subtitle: "Instant breed recognition",
-        description: "Point your camera at any dog and our AI will identify the breed in seconds. Free for everyone.",
+        title: "Breed & Vibe Scanner",
+        subtitle: "Breed plus Vibe & Crime Report",
+        description: "Point your camera at any dog to get their breed and their Vibe & Crime Report.",
         icon: "scan-outline",
         color: "#c9a84c",
         glow: "rgba(201,168,76,0.35)",
@@ -148,300 +150,160 @@ function useScannerDefs(): ScannerDef[] {
   );
 }
 
-// A zero-dependency stand-in for a real looping video: a small mug mockup
-// that cross-fades between "plain" and "cartoon printed on it" on a loop,
-// to hint at the actual heat-reveal mugs ONJJEM sells — without needing
-// expo-video/expo-av (a genuinely new native dependency, untested in this
-// build pipeline) or a bundled video file we don't have.
-function MugRevealLoop() {
-  const colors = useColors();
-  const nativeDriver = Platform.OS !== "web";
-  const reveal = useRef(new Animated.Value(0)).current;
-
-  useEffect(() => {
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.delay(600),
-        Animated.timing(reveal, { toValue: 1, duration: 900, useNativeDriver: nativeDriver }),
-        Animated.delay(1400),
-        Animated.timing(reveal, { toValue: 0, duration: 900, useNativeDriver: nativeDriver }),
-      ]),
-    );
-    loop.start();
-    return () => loop.stop();
-  }, []);
-
-  return (
-    <View style={{
-      width: "100%", borderRadius: 20, overflow: "hidden",
-      backgroundColor: colors.card, borderWidth: 1, borderColor: colors.border,
-      padding: 14, flexDirection: "row", alignItems: "center", gap: 12,
-    }}>
-      <View style={{ width: 58, height: 52, borderRadius: 12, backgroundColor: "#ffffff", borderWidth: 1, borderColor: "#e4ddcf", alignItems: "center", justifyContent: "center" }}>
-        <View style={{ position: "absolute", right: -8, top: 13, width: 14, height: 24, borderRadius: 9, borderWidth: 4, borderColor: "#e4ddcf" }} />
-        {/* "Printed" patch, fading in and out to mimic the heat-reveal */}
-        <Animated.View style={{ width: 36, height: 30, borderRadius: 6, backgroundColor: colors.gold, opacity: reveal, alignItems: "center", justifyContent: "center" }}>
-          <Ionicons name="paw" size={14} color={colors.navy} />
-        </Animated.View>
-      </View>
-      <View style={{ flex: 1 }}>
-        <Text style={{ fontSize: 12.5, fontFamily: "Inter_700Bold", color: colors.foreground }}>
-          ✨ Turn Your Dog Into Art & Real Mugs
-        </Text>
-        <Text style={{ fontSize: 10.5, fontFamily: "Inter_400Regular", color: colors.mutedForeground, marginTop: 2 }}>
-          Heat-reveal mugs from ONJJEM — the print appears like magic
-        </Text>
-      </View>
-    </View>
-  );
-}
-
 /* ─── Header ─── */
-// Bold, playful "sticker" look: thick dark outlines + hard offset shadows on
-// sunny, saturated blocks. Local to the Scanner screen so other screens keep
-// their existing look.
-const INK = "#2b1a10";
-const SUN = "#ffc933";
-const TENNIS = "#c6f135";
-const BUBBLE = "#ff8fb1";
-const SKY = "#8ec9ff";
-const sticker = (offset = 4, color = INK) => ({
+// Home screen palette: warm cream, dark espresso and golden yellow, with the
+// "sticker" look of thick outlines and hard offset shadows.
+const CREAM = "#F7F1E5";
+const PAPER = "#FFF9ED";
+const ESPRESSO = "#3B2818";
+const GOLD = "#F5C242";
+const GOLD_DEEP = "#D99B26";
+const sticker = (offset = 4, color = ESPRESSO) => ({
   shadowColor: color,
   shadowOpacity: 1,
   shadowRadius: 0,
   shadowOffset: { width: offset, height: offset },
 });
 
+const STEPS = [
+  { emoji: "📸", label: "1. Snap Dog" },
+  { emoji: "🎭", label: "2. Pick Voice" },
+  { emoji: "📲", label: "3. Share Video" },
+];
+
+// Short names for the voice strip, in the order shown.
+const VOICE_STRIP: { id: VoicePersonaId; name: string }[] = [
+  { id: "mafia", name: "Mafia Boss" },
+  { id: "victorian", name: "Victorian Landlord" },
+  { id: "classic", name: "Classic Pup" },
+  { id: "chef", name: "Angry Chef" },
+  { id: "podcaster", name: "Hyper Podcaster" },
+  { id: "nature", name: "Nature Narrator" },
+  { id: "soap", name: "Soap Star" },
+  { id: "sports", name: "Sports Hype" },
+];
+
+const DISCOVER = [
+  { emoji: "🐾", label: "Breeds" },
+  { emoji: "🚨", label: "Crime Card" },
+  { emoji: "🎙️", label: "Voices" },
+  { emoji: "🎬", label: "Posters" },
+  { emoji: "🎁", label: "Gifts" },
+];
+
 function ScannerHeader({
   onScanPress,
-  onCreatePosterPress,
-  onFestivePress,
+  onRoastPress,
+  onDemoPress,
+  onVoicePress,
 }: {
   onScanPress: () => void;
-  onCreatePosterPress: () => void;
-  onFestivePress: () => void;
+  onRoastPress: () => void;
+  onDemoPress: () => void;
+  onVoicePress: (id: VoicePersonaId) => void;
 }) {
-  const colors = useColors();
-  const nativeDriver = Platform.OS !== "web";
-
-  // Gentle up/down float on the poster mockup — the only animation this
-  // card needs, kept cheap (one Animated.Value, native driver) rather than
-  // reaching for a real sample image we don't have.
-  const floatAnim = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(floatAnim, { toValue: 1, duration: 1800, useNativeDriver: nativeDriver }),
-        Animated.timing(floatAnim, { toValue: 0, duration: 1800, useNativeDriver: nativeDriver }),
-      ]),
-    );
-    loop.start();
-    return () => loop.stop();
-  }, []);
-  const floatY = floatAnim.interpolate({ inputRange: [0, 1], outputRange: [0, -8] });
-
   return (
-    <View style={{ gap: 14, paddingHorizontal: 16, paddingTop: 8 }}>
-
-      {/* ── Hero Showcase Card ── */}
-      <View style={{
-        backgroundColor: SUN,
-        borderRadius: 30,
-        borderWidth: 3,
-        borderColor: INK,
-        padding: 22,
-        alignItems: "center",
-        gap: 16,
-        ...sticker(6),
-      }}>
-        {/* Animated poster mockup */}
-        <Animated.View style={{ width: "58%", aspectRatio: 3 / 4, transform: [{ translateY: floatY }, { rotate: "-3deg" }], marginTop: 10 }}>
-          <View style={{
-            flex: 1, borderRadius: 22, backgroundColor: colors.navy,
-            borderWidth: 3, borderColor: INK, overflow: "hidden",
-            alignItems: "center", justifyContent: "center", padding: 12,
-            ...sticker(6, "#fff9ed"),
-          }}>
-            <View style={{ flexDirection: "row", alignItems: "flex-end" }}>
-              <Ionicons name="person" size={46} color="#fff9ed" />
-              <Ionicons name="paw" size={38} color={colors.gold} style={{ marginLeft: -10, marginBottom: 2 }} />
-            </View>
-            <Text allowFontScaling={false} style={{ marginTop: 10, fontSize: 10, fontFamily: "Inter_700Bold", color: colors.gold, letterSpacing: 2 }}>
-              YOU + YOUR DOG
-            </Text>
-            <Text allowFontScaling={false} style={{ fontSize: 8, fontFamily: "Inter_500Medium", color: "rgba(255,249,237,0.55)", marginTop: 2, letterSpacing: 1 }}>
-              A MOVIE POSTER
-            </Text>
-          </View>
-
-          {/* Floating badge: AI speed claim */}
-          <View style={{
-            position: "absolute", top: -10, right: -14,
-            backgroundColor: BUBBLE, borderRadius: 999,
-            borderWidth: 2, borderColor: INK,
-            paddingHorizontal: 10, paddingVertical: 5,
-            transform: [{ rotate: "6deg" }],
-            ...sticker(2),
-          }}>
-            <Text numberOfLines={1} allowFontScaling={false} style={{ fontSize: 11, fontFamily: "Inter_700Bold", color: INK }}>✨ AI Movie Poster in 10s</Text>
-          </View>
-
-          {/* Floating pill: Cosy Scene — shortcut into the poster flow with the cosy-home scene switched on */}
-          <TouchableOpacity
-            onPress={onFestivePress}
-            activeOpacity={0.85}
-            style={{
-              position: "absolute", bottom: -10, left: -14,
-              backgroundColor: TENNIS, borderRadius: 999,
-              borderWidth: 2, borderColor: INK,
-              paddingHorizontal: 10, paddingVertical: 5,
-              transform: [{ rotate: "-5deg" }],
-              ...sticker(2),
-            }}
-          >
-            <Text numberOfLines={1} allowFontScaling={false} style={{ fontSize: 11, fontFamily: "Inter_700Bold", color: INK }}>🛋️ Cosy Scene</Text>
-          </TouchableOpacity>
-        </Animated.View>
-
-        <Text style={{
-          fontSize: 31,
-          fontFamily: "Inter_700Bold",
-          color: INK,
-          letterSpacing: -1,
-          lineHeight: 34,
-          textAlign: "center",
-        }}>
-          Turn You & Your Dog Into a Movie Poster.
-        </Text>
-
-        {/* Mug-reveal teaser loop — sits right above the primary button */}
-        <MugRevealLoop />
-
-        {/* Two high-impact action buttons */}
-        <View style={{ width: "100%", gap: 10 }}>
-          <TouchableOpacity
-            onPress={onCreatePosterPress}
-            activeOpacity={0.88}
-            style={{
-              backgroundColor: INK, borderRadius: 18,
-              paddingVertical: 17, alignItems: "center",
-              ...sticker(4, BUBBLE),
-            }}
-          >
-            <Text maxFontSizeMultiplier={1.15} style={{ textAlign: "center", fontSize: 16, fontFamily: "Inter_700Bold", color: SUN }}>
-              🎬 Create You + Your Dog Poster
-            </Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            onPress={onScanPress}
-            activeOpacity={0.85}
-            style={{
-              backgroundColor: "#fff9ed", borderWidth: 2.5, borderColor: INK,
-              borderRadius: 18, paddingVertical: 15, alignItems: "center",
-              ...sticker(4),
-            }}
-          >
-            <Text maxFontSizeMultiplier={1.15} style={{ textAlign: "center", fontSize: 15, fontFamily: "Inter_700Bold", color: INK }}>
-              📸 Scan Your Dog (Breed, Vibe & Art)
-            </Text>
-          </TouchableOpacity>
+    <View style={hStyles.wrap}>
+      {/* ── Talking dog hero ── */}
+      <View style={hStyles.hero}>
+        <View style={hStyles.pill}>
+          <Text style={hStyles.pillText} maxFontSizeMultiplier={1.1} numberOfLines={1} adjustsFontSizeToFit>
+            🎬 NEW • AI TALKING DOG VIDEOS
+          </Text>
         </View>
+        <Text style={hStyles.headline} maxFontSizeMultiplier={1.15}>
+          Make Your Dog Talk & Go Viral.
+        </Text>
+        <Text style={hStyles.subhead} maxFontSizeMultiplier={1.15}>
+          Snap any photo of your dog to uncover their secret Vibe & Crime Report, pick a hilarious character voice, and share a TikTok-ready video in seconds.
+        </Text>
+        <View style={hStyles.steps}>
+          {STEPS.map((step) => (
+            <View key={step.label} style={hStyles.step}>
+              <Text style={hStyles.stepEmoji} allowFontScaling={false}>{step.emoji}</Text>
+              <Text style={hStyles.stepLabel} maxFontSizeMultiplier={1.05} numberOfLines={2}>{step.label}</Text>
+            </View>
+          ))}
+        </View>
+        <TouchableOpacity onPress={onScanPress} activeOpacity={0.88} style={hStyles.cta} accessibilityRole="button">
+          <Text style={hStyles.ctaText} maxFontSizeMultiplier={1.15} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>
+            📸 Scan Dog & Create Episode — Free
+          </Text>
+        </TouchableOpacity>
+        <TouchableOpacity onPress={onRoastPress} activeOpacity={0.88} style={hStyles.roast} accessibilityRole="button">
+          <Text style={hStyles.roastText} maxFontSizeMultiplier={1.15}>⚔️ Start a 2-Dog Roast Battle</Text>
+        </TouchableOpacity>
+        <TouchableOpacity onPress={onDemoPress} activeOpacity={0.7} hitSlop={6} accessibilityRole="button">
+          <Text style={hStyles.demoText} maxFontSizeMultiplier={1.15}>▶️ Try Instant Demo (Poppi as Mafia Boss)</Text>
+        </TouchableOpacity>
+      </View>
+
+      {/* ── Voice preview strip ── */}
+      <View style={hStyles.voices}>
+        <Text style={hStyles.sectionTitle} maxFontSizeMultiplier={1.15}>🎭 8 Comedy Voices Included</Text>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={hStyles.voiceRow}>
+          {VOICE_STRIP.map((v) => (
+            <TouchableOpacity
+              key={v.id}
+              onPress={() => onVoicePress(v.id)}
+              activeOpacity={0.8}
+              style={hStyles.voiceChip}
+              accessibilityRole="button"
+              accessibilityLabel={`Use the ${v.name} voice`}
+            >
+              <Text style={hStyles.voiceEmoji} allowFontScaling={false}>{getPersona(v.id).emoji}</Text>
+              <Text style={hStyles.voiceName} maxFontSizeMultiplier={1.05} numberOfLines={2}>{v.name}</Text>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
       </View>
 
       {/* ── Discovery grid ── */}
-      <View style={{
-        backgroundColor: "#fff9ed",
-        borderRadius: 24,
-        borderWidth: 2.5,
-        borderColor: INK,
-        padding: 16,
-        gap: 14,
-        ...sticker(4),
-      }}>
-        <Text style={{
-          fontSize: 18,
-          fontFamily: "Inter_700Bold",
-          color: INK,
-          letterSpacing: -0.3,
-        }}>
-          What you can discover
-        </Text>
-        <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-          {[
-            { emoji: "🐾", label: "Breeds", tint: SUN },
-            { emoji: "🧠", label: "Vibe", tint: BUBBLE },
-            { emoji: "🎂", label: "Age", tint: TENNIS },
-            { emoji: "🧬", label: "History", tint: SKY },
-            { emoji: "🎨", label: "Art", tint: SUN, isNew: true },
-          ].map((item, i) => (
-            <View key={i} style={{ alignItems: "center", flex: 1, gap: 6 }}>
-              {item.isNew && (
-                <View style={{
-                  position: "absolute",
-                  top: -8,
-                  right: 0,
-                  backgroundColor: INK,
-                  borderRadius: 5,
-                  paddingHorizontal: 5,
-                  paddingVertical: 2,
-                  zIndex: 1,
-                }}>
-                  <Text style={{ fontSize: 8, fontFamily: "Inter_700Bold", color: SUN }}>NEW</Text>
-                </View>
-              )}
-              <View style={{
-                backgroundColor: item.tint,
-                borderRadius: 14,
-                borderWidth: 2,
-                borderColor: INK,
-                padding: 9,
-                transform: [{ rotate: i % 2 === 0 ? "-4deg" : "4deg" }],
-                ...sticker(2),
-              }}>
-                <Text style={{ fontSize: 22 }}>{item.emoji}</Text>
+      <View style={hStyles.discover}>
+        <Text style={hStyles.sectionTitle} maxFontSizeMultiplier={1.15}>What you can discover</Text>
+        <View style={hStyles.tiles}>
+          {DISCOVER.map((item) => (
+            <View key={item.label} style={hStyles.tileCol}>
+              <View style={hStyles.tile}>
+                <Text style={hStyles.tileEmoji} allowFontScaling={false}>{item.emoji}</Text>
               </View>
-              <Text style={{
-                fontSize: 11,
-                fontFamily: "Inter_700Bold",
-                color: INK,
-                textAlign: "center",
-                lineHeight: 12,
-              }}>
-                {item.label}
-              </Text>
+              <Text style={hStyles.tileLabel} maxFontSizeMultiplier={1.05} numberOfLines={2}>{item.label}</Text>
             </View>
           ))}
         </View>
       </View>
-
     </View>
   );
 }
 
-const gStyles = StyleSheet.create({
-  wrap: { width: "100%", paddingHorizontal: 20, paddingTop: 4, paddingBottom: 4 },
-  eyebrow: {
-    fontSize: 11,
-    fontFamily: "Inter_700Bold",
-    color: "#c9a84c",
-    letterSpacing: 3,
-    textTransform: "uppercase",
-  },
-  headline: {
-    fontSize: 26,
-    fontFamily: "Inter_700Bold",
-    color: "#ffffff",
-    letterSpacing: -0.4,
-    lineHeight: 32,
-    marginTop: 6,
-  },
-  subhead: {
-    fontSize: 13,
-    fontFamily: "Inter_400Regular",
-    color: "rgba(255,255,255,0.55)",
-    marginTop: 4,
-    lineHeight: 18,
-  },
+const hStyles = StyleSheet.create({
+  wrap: { gap: 14, paddingHorizontal: 16 },
+  hero: { backgroundColor: GOLD, borderRadius: 28, borderWidth: 3, borderColor: ESPRESSO, padding: 18, gap: 12, ...sticker(6) },
+  pill: { alignSelf: "center", maxWidth: "100%", backgroundColor: ESPRESSO, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
+  pillText: { fontSize: 11, fontFamily: "Inter_700Bold", color: GOLD, letterSpacing: 0.4 },
+  headline: { fontSize: 31, lineHeight: 35, fontFamily: "Inter_700Bold", color: ESPRESSO, letterSpacing: -1, textAlign: "center" },
+  subhead: { fontSize: 14, lineHeight: 20, fontFamily: "Inter_500Medium", color: ESPRESSO, textAlign: "center" },
+  steps: { flexDirection: "row", gap: 8 },
+  step: { flex: 1, alignItems: "center", gap: 2, backgroundColor: PAPER, borderRadius: 14, borderWidth: 2, borderColor: ESPRESSO, paddingVertical: 8, paddingHorizontal: 2 },
+  stepEmoji: { fontSize: 22 },
+  stepLabel: { fontSize: 11, fontFamily: "Inter_700Bold", color: ESPRESSO, textAlign: "center" },
+  cta: { backgroundColor: ESPRESSO, borderRadius: 18, paddingVertical: 18, paddingHorizontal: 6, alignItems: "center", ...sticker(4, GOLD_DEEP) },
+  ctaText: { fontSize: 15, fontFamily: "Inter_700Bold", color: GOLD, textAlign: "center" },
+  roast: { backgroundColor: PAPER, borderRadius: 18, borderWidth: 2.5, borderColor: ESPRESSO, paddingVertical: 14, paddingHorizontal: 10, alignItems: "center", ...sticker(4) },
+  roastText: { fontSize: 15, fontFamily: "Inter_700Bold", color: ESPRESSO, textAlign: "center" },
+  demoText: { fontSize: 13, fontFamily: "Inter_700Bold", color: ESPRESSO, textAlign: "center", textDecorationLine: "underline", paddingVertical: 4 },
+  voices: { backgroundColor: PAPER, borderRadius: 22, borderWidth: 2.5, borderColor: ESPRESSO, paddingVertical: 12, gap: 10, ...sticker(4) },
+  sectionTitle: { fontSize: 17, fontFamily: "Inter_700Bold", color: ESPRESSO, letterSpacing: -0.3, paddingHorizontal: 14 },
+  voiceRow: { gap: 8, paddingHorizontal: 14 },
+  voiceChip: { width: 86, alignItems: "center", gap: 4, backgroundColor: CREAM, borderRadius: 16, borderWidth: 2, borderColor: GOLD_DEEP, paddingVertical: 8, paddingHorizontal: 4 },
+  voiceEmoji: { fontSize: 26 },
+  voiceName: { fontSize: 11, lineHeight: 13, fontFamily: "Inter_700Bold", color: ESPRESSO, textAlign: "center" },
+  discover: { backgroundColor: PAPER, borderRadius: 22, borderWidth: 2.5, borderColor: ESPRESSO, paddingVertical: 14, gap: 12, ...sticker(4) },
+  tiles: { flexDirection: "row", paddingHorizontal: 8 },
+  tileCol: { flex: 1, alignItems: "center", gap: 6 },
+  tile: { width: 46, height: 46, borderRadius: 14, borderWidth: 2, borderColor: ESPRESSO, backgroundColor: GOLD, alignItems: "center", justifyContent: "center", ...sticker(2) },
+  tileEmoji: { fontSize: 22 },
+  tileLabel: { fontSize: 11, lineHeight: 13, fontFamily: "Inter_700Bold", color: ESPRESSO, textAlign: "center" },
 });
 
 /* ─── Blinking Footer (recording mode only) ─── */
@@ -521,7 +383,7 @@ function ScannerCard({
   const opacity = anim.interpolate({ inputRange: [0, 1], outputRange: [0, 1] });
   const isFeaturedGlow = def.featured && !owned;
   const glowShadowOpacity = pulse.interpolate({ inputRange: [0, 1], outputRange: [0.2, 0.55] });
-  const glowBorderColor = isFeaturedGlow ? def.color : (hovered ? def.color : INK);
+  const glowBorderColor = isFeaturedGlow ? def.color : (hovered ? def.color : ESPRESSO);
 
   return (
     <Animated.View style={{ transform: [{ translateY }, { scale }], opacity, width: CARD_WIDTH }}>
@@ -531,7 +393,7 @@ function ScannerCard({
           {
             borderColor: glowBorderColor,
             borderWidth: isFeaturedGlow ? 3 : 2.5,
-            shadowColor: isFeaturedGlow ? def.color : INK,
+            shadowColor: isFeaturedGlow ? def.color : ESPRESSO,
             shadowOpacity: isFeaturedGlow ? glowShadowOpacity : 1,
             shadowRadius: isFeaturedGlow ? 24 : 0,
             shadowOffset: isFeaturedGlow ? { width: 0, height: 4 } : { width: 4, height: 5 },
@@ -567,7 +429,7 @@ function ScannerCard({
           </View>
         )}
         {def.free && (
-          <View style={[cardStyles.freeBadge, { backgroundColor: "#4ade80" }]}>
+          <View style={[cardStyles.freeBadge, { backgroundColor: "#F5C242" }]}>
             <Text style={cardStyles.freeBadgeText}>FREE</Text>
           </View>
         )}
@@ -646,13 +508,31 @@ const cardStyles = StyleSheet.create({
     borderRadius: 20,
   },
   freeBadgeText: { fontSize: 9, fontFamily: "Inter_700Bold", color: "#2e2013", letterSpacing: 0.3 },
+  posterCard: { width: CARD_WIDTH, borderWidth: 2.5, borderColor: "#3B2818", ...sticker(4) },
   row: { flexDirection: "row", alignItems: "center", gap: 12 },
-  iconWrap: { width: 50, height: 50, borderRadius: 16, borderWidth: 2, borderColor: "#2b1a10", alignItems: "center", justifyContent: "center" },
+  iconWrap: { width: 50, height: 50, borderRadius: 16, borderWidth: 2, borderColor: "#3B2818", alignItems: "center", justifyContent: "center" },
   textWrap: { flex: 1, gap: 2, paddingRight: 56 },
-  title: { fontSize: 18, fontFamily: "Inter_700Bold", color: "#2b1a10", letterSpacing: -0.4 },
+  title: { fontSize: 18, fontFamily: "Inter_700Bold", color: "#3B2818", letterSpacing: -0.4 },
   subtitle: { fontSize: 12, fontFamily: "Inter_500Medium", color: "#8a7259" },
   description: { fontSize: 13, fontFamily: "Inter_400Regular", color: "#8a7259", lineHeight: 18, marginTop: 2 },
 });
+
+function PosterCard({ onPress }: { onPress: () => void }) {
+  return (
+    <TouchableOpacity onPress={onPress} activeOpacity={0.9} style={[cardStyles.card, cardStyles.posterCard]} accessibilityRole="button">
+      <View style={cardStyles.row}>
+        <View style={[cardStyles.iconWrap, { backgroundColor: GOLD }]}>
+          <Text style={{ fontSize: 24 }} allowFontScaling={false}>🎬</Text>
+        </View>
+        <View style={[cardStyles.textWrap, { paddingRight: 0 }]}>
+          <Text style={cardStyles.title}>Movie Poster Studio</Text>
+          <Text style={cardStyles.subtitle}>You + Your Dog</Text>
+        </View>
+        <Ionicons name="chevron-forward" size={20} color={GOLD_DEEP} />
+      </View>
+    </TouchableOpacity>
+  );
+}
 
 /* ─── Scan Result Types ─── */
 type ScanResultData =
@@ -1290,8 +1170,6 @@ function OnjjemGiftTeaser() {
         width: 56, height: 52, borderRadius: 12, backgroundColor: "#ffffff",
         borderWidth: 1, borderColor: "#e4ddcf", alignItems: "center", justifyContent: "center",
       }}>
-        {/* mini mug handle */}
-        <View style={{ position: "absolute", right: -8, top: 12, width: 14, height: 24, borderRadius: 9, borderWidth: 4, borderColor: "#e4ddcf" }} />
         <Ionicons name="gift-outline" size={22} color="#e3a93c" />
       </View>
       <View style={{ flex: 1 }}>
@@ -1455,7 +1333,7 @@ export default function ScannerScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { gallery, addToGallery, setCurrentScan, setCurrentPhotoUri, setCurrentKnowledge, setCurrentDogName, setCurrentGalleryId, cacheKnowledge } = useApp();
+  const { gallery, addToGallery, updateVoicePersona, setCurrentScan, setCurrentPhotoUri, setCurrentKnowledge, setCurrentDogName, setCurrentGalleryId, cacheKnowledge, knowledgeCache } = useApp();
   const {
     hasMixedBreed,
     hasAgeCalc,
@@ -1486,6 +1364,8 @@ export default function ScannerScreen() {
   const [revealOfferVisible, setRevealOfferVisible] = useState(false);
   const [revealOfferDogName, setRevealOfferDogName] = useState("");
   const nameInputRef = useRef<TextInput>(null);
+  // Voice tapped on the Home strip before there was a dog to give it to.
+  const pendingVoice = useRef<VoicePersonaId | null>(null);
 
   const [activeScanType, setActiveScanType] = useState<ScanType | null>(null);
   const [scanResult, setScanResult] = useState<ScanResultData | null>(null);
@@ -1729,11 +1609,12 @@ export default function ScannerScreen() {
     const mostRecent = [...gallery].sort((a, b) => b.timestamp - a.timestamp)[0];
     if (!mostRecent?.uri) return null;
     try {
-      const base64 = await FileSystem.readAsStringAsync(mostRecent.uri, {
+      const uri = resolvePhoto(mostRecent.uri);
+      const base64 = await FileSystem.readAsStringAsync(uri, {
         encoding: FileSystem.EncodingType.Base64,
       });
-      const mimeType = mostRecent.uri.toLowerCase().endsWith(".png") ? "image/png" : "image/jpeg";
-      return { uri: mostRecent.uri, base64, mimeType };
+      const mimeType = uri.toLowerCase().endsWith(".png") ? "image/png" : "image/jpeg";
+      return { uri, base64, mimeType };
     } catch {
       return null;
     }
@@ -2031,8 +1912,11 @@ export default function ScannerScreen() {
     setCurrentDogName(name);
     setCurrentGalleryId(pendingGalleryId);
     setCurrentScan(pendingScan);
-    setCurrentPhotoUri(scannedUri);
     const savedUri = await persistPhoto(scannedUri, pendingGalleryId);
+    // Show the permanent copy, not the temporary one iOS may delete.
+    setCurrentPhotoUri(resolvePhoto(savedUri));
+    const voicePersona = pendingVoice.current ?? undefined;
+    pendingVoice.current = null;
     await addToGallery({
       id: pendingGalleryId,
       uri: savedUri,
@@ -2041,6 +1925,7 @@ export default function ScannerScreen() {
       isMix: pendingScan.isMix,
       mixBreeds: pendingScan.mixBreeds,
       vibeReport: pendingScan.vibeReport,
+      voicePersona,
       timestamp: Date.now(),
       hasDeepKnowledge: false,
     });
@@ -2164,18 +2049,41 @@ export default function ScannerScreen() {
     }
   };
 
+  const scanNewDog = () => {
+    const breedDef = scanners.find((s) => s.id === "breed");
+    if (breedDef) handleScannerTap(breedDef);
+  };
+
+  // A voice chip opens the newest saved dog in that voice, or starts a first
+  // scan with the voice already picked.
+  const handleVoicePress = (id: VoicePersonaId) => {
+    if (Platform.OS !== "web") Haptics.selectionAsync();
+    const dog = gallery[0];
+    if (!dog) {
+      pendingVoice.current = id;
+      scanNewDog();
+      return;
+    }
+    updateVoicePersona(dog.id, id);
+    const knowledge = knowledgeCache[dog.breed];
+    if (knowledge) setCurrentKnowledge(knowledge);
+    setCurrentDogName(dog.dogName ?? "");
+    setCurrentGalleryId(dog.id);
+    setCurrentPhotoUri(resolvePhoto(dog.uri));
+    setCurrentScan({ breed: dog.breed, confidence: "high", isMix: dog.isMix, mixBreeds: dog.mixBreeds, vibeReport: dog.vibeReport });
+    router.push("/breed");
+  };
+
   const handleRestore = async () => {
     if (isWeb) {
       setWebPromptVisible(true);
       return;
     }
-    try {
-      await restore();
-    } catch {}
+    await restoreWithAlert(restore);
   };
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.background }]}>
+    <View style={[styles.container, { backgroundColor: CREAM }]}>
       <StatusBar style="dark" />
       {/* Background dog-photo collage, dimmed for legibility */}
       <View style={[StyleSheet.absoluteFill, { pointerEvents: "none" } as any]}>
@@ -2194,7 +2102,7 @@ export default function ScannerScreen() {
             );
           })}
         {/* warm cream scrim so the collage reads as texture, not noise */}
-        <View style={[StyleSheet.absoluteFill, { backgroundColor: "rgba(251,243,227,0.9)" }]} />
+        <View style={[StyleSheet.absoluteFill, { backgroundColor: "rgba(247,241,229,0.9)" }]} />
       </View>
 
       {COLLAGE_ONLY && <BlinkingFooter />}
@@ -2206,19 +2114,14 @@ export default function ScannerScreen() {
                         contentContainerStyle={{ paddingTop: topPad + 12, paddingBottom: isWeb ? 100 : insets.bottom + 140 }}
 
           >
-            {/* Header — now the full visual-first hero: poster mockup,
-                headline, and the two primary action buttons. The old
-                separate seasonal banner and the small Movie Poster list
-                row are both folded into this hero (the floating "Cosy
-                Scene" pill and the primary button respectively), so
-                they've been removed rather than left as redundant clutter. */}
             <ScannerHeader
               onScanPress={() => {
-                const breedDef = scanners.find(s => s.id === "breed");
-                if (breedDef) handleScannerTap(breedDef);
+                pendingVoice.current = null;
+                scanNewDog();
               }}
-              onCreatePosterPress={() => openMoviePoster()}
-              onFestivePress={() => openMoviePoster(true)}
+              onRoastPress={() => router.push("/roast")}
+              onDemoPress={() => router.push("/demo")}
+              onVoicePress={handleVoicePress}
             />
 
             {/* Scanner Cards */}
@@ -2228,10 +2131,16 @@ export default function ScannerScreen() {
                   key={def.id}
                   def={def}
                   index={i}
-                  onPress={() => handleScannerTap(def)}
+                  onPress={() => {
+                    pendingVoice.current = null;
+                    handleScannerTap(def);
+                  }}
                   owned={isOwned(def)}
                 />
-              ))}
+              )).flatMap((card, i) =>
+                // Poster maker sits between the free scanner and the bundle.
+                i === 0 ? [card, <PosterCard key="poster" onPress={() => openMoviePoster()} />] : [card],
+              )}
             </View>
 
             {/* Restore Purchases */}
@@ -2250,7 +2159,7 @@ export default function ScannerScreen() {
           {/* Opaque cover behind the iOS status bar so the scrolling hero never runs under the clock */}
           <View
             pointerEvents="none"
-            style={{ position: "absolute", top: 0, left: 0, right: 0, height: topPad, backgroundColor: colors.background, zIndex: 40 }}
+            style={{ position: "absolute", top: 0, left: 0, right: 0, height: topPad, backgroundColor: CREAM, zIndex: 40 }}
           />
 
           {/* Scanning overlay */}

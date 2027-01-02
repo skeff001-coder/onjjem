@@ -303,7 +303,7 @@ async function record(lines: string[], id: string, v: CharacterVoice, onProblem:
 
 // Keep recent takes, so Listen and Share Video use the very same recording.
 const takes = new Map<string, Promise<Take>>();
-const MAX_TAKES = 30;
+const MAX_TAKES = 60;
 
 export function speakInCharacter(lines: string[], persona: string, onProblem: (e: unknown) => void): Promise<Take> {
   const { id, voice } = getCharacter(persona);

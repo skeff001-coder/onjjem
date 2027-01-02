@@ -21,12 +21,12 @@ export interface VoicePersona {
 export const VOICE_PERSONAS: VoicePersona[] = [
   { id: "classic", label: "Classic Pup", emoji: "🐶" },
   { id: "victorian", label: "Grumpy Victorian Landlord", emoji: "🎩" },
-  { id: "soap", label: "Dramatic Soap Opera Star", emoji: "🌹" },
-  { id: "mafia", label: "Mafia Boss", emoji: "🕴️" },
-  { id: "podcaster", label: "Over-caffeinated Podcaster", emoji: "☕" },
+  { id: "soap", label: "Dramatic Soap Opera Star", emoji: "🎭" },
+  { id: "mafia", label: "Mafia Boss", emoji: "🤵" },
+  { id: "podcaster", label: "Over-caffeinated Podcaster", emoji: "🎙️" },
   { id: "nature", label: "Nature Documentary Narrator", emoji: "🌿" },
-  { id: "chef", label: "Furious Celebrity Chef", emoji: "🔥" },
-  { id: "sports", label: "Excitable Sports Commentator", emoji: "🏟️" },
+  { id: "chef", label: "Furious Celebrity Chef", emoji: "👨‍🍳" },
+  { id: "sports", label: "Excitable Sports Commentator", emoji: "📣" },
 ];
 
 export const DEFAULT_PERSONA_ID: VoicePersonaId = "classic";

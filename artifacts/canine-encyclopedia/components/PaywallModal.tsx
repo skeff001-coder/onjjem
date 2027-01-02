@@ -12,6 +12,7 @@ import {
   Linking,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { restoreWithAlert } from "@/lib/restoreAlert";
 import * as Haptics from "expo-haptics";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useColors } from "@/hooks/useColors";
@@ -136,10 +137,7 @@ export function PaywallModal({ visible, onClose, breedName, focus = "all" }: Pay
       setWebPromptVisible(true);
       return;
     }
-    try {
-      await restore();
-      onClose();
-    } catch {}
+    if (await restoreWithAlert(restore)) onClose();
   };
 
   const visibleTiers = focus === "all"

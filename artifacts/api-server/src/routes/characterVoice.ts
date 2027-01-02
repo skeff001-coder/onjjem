@@ -8,7 +8,8 @@ import { cleanScript } from "../lib/script";
 //   GET  /voice-test/:persona   the sample for one character
 
 const router = Router();
-const limit = rateLimit({ windowMs: 10 * 60 * 1000, max: 40 });
+// A Roast Battle plays four clips, so this allows about 20 battles per person.
+const limit = rateLimit({ windowMs: 10 * 60 * 1000, max: 80 });
 
 router.post("/character-voice", limit, async (req: Request, res: Response) => {
   const lines = cleanScript(req.body?.lines);

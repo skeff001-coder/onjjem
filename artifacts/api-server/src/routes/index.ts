@@ -23,6 +23,7 @@ import storyRhymeRouter from "./storyRhyme";
 import emailSignupRouter from "./emailSignup";
 import episodeVideoRouter from "./episodeVideo";
 import characterVoiceRouter from "./characterVoice";
+import roastRouter from "./roast";
 
 const router: IRouter = Router();
 router.use(healthRouter);
@@ -49,6 +50,7 @@ router.use(storyRhymeRouter);
 router.use(emailSignupRouter);
 router.use(episodeVideoRouter);
 router.use(characterVoiceRouter);
+router.use(roastRouter);
 
 export default router;
 

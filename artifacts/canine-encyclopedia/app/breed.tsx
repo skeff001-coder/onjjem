@@ -16,6 +16,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
+import * as FileSystem from "expo-file-system/legacy";
 import * as Haptics from "expo-haptics";
 import { StatusBar } from "expo-status-bar";
 import Purchases from "react-native-purchases";
@@ -24,9 +25,10 @@ import { useSubscription } from "@/lib/revenuecat";
 import { useApp } from "@/context/AppContext";
 import { KnowledgeSection, InfoRow, TagList } from "@/components/KnowledgeSection";
 import { ProductMockup } from "@/components/ProductMockup";
+import { ReportLink } from "@/components/ReportLink";
 import VibeCard from "@/components/VibeCard";
 import { resolvePhoto } from "@/lib/photoStore";
-import { Episode, getEpisodeVideo, photoToBase64, shareVideoFile } from "@/lib/episodeVideo";
+import { Episode, getEpisodeVideo, makeAndShare, photoToBase64 } from "@/lib/episodeVideo";
 import { playVoice, stopVoice } from "@/lib/characterVoice";
 import { VOICE_PERSONAS, getPersona } from "@/lib/voicePersonas";
 import { getInnerVoice, InnerVoiceResult, getBreedKnowledge } from "@/lib/gemini";
@@ -118,25 +120,7 @@ function buildShareText(breed: string, dogName: string) {
 /** Make (or reuse) the Inner Voice video and open the share sheet with it. */
 async function shareEpisode(episode: Episode) {
   stopVoice();
-  try {
-    const video = await getEpisodeVideo(episode);
-    if (!video.voiced) {
-      const carryOn = await new Promise<boolean>((resolve) =>
-        Alert.alert(
-          "No voice this time",
-          "The voiceover didn't come through, so this video has captions only. Share it anyway?",
-          [
-            { text: "Not now", style: "cancel", onPress: () => resolve(false) },
-            { text: "Share", onPress: () => resolve(true) },
-          ],
-        ),
-      );
-      if (!carryOn) return;
-    }
-    await shareVideoFile(video);
-  } catch (e: any) {
-    Alert.alert("Couldn't make the video", e?.message ?? "Please try again.");
-  }
+  await makeAndShare(() => getEpisodeVideo(episode));
 }
 
 interface ShareStripProps {
@@ -465,6 +449,7 @@ function InnerVoiceCard({
               <Text style={[voiceStyles.btnText, { color: colors.cream }]}>Share text 📤</Text>
             </TouchableOpacity>
           </View>
+          <ReportLink content={`Inner Voice, ${current.label}: ${scriptLines.join(" / ")}`} color={colors.creamMuted} />
         </>
       ) : (
         <TouchableOpacity
@@ -545,6 +530,8 @@ export default function BreedScreen() {
   const [breedPhotos, setBreedPhotos] = useState<string[]>([]);
   const [photosLoading, setPhotosLoading] = useState(true);
   const [pastHero, setPastHero] = useState(false);
+  const [lostPhoto, setLostPhoto] = useState<string | null>(null);
+  const [sampleUri, setSampleUri] = useState<string | null>(null);
 
   const isWeb = Platform.OS === "web";
 
@@ -555,12 +542,33 @@ export default function BreedScreen() {
   // accidentally match a different dog of the same breed scanned earlier.
   // The saved dog is found by its own id, so two dogs of the same breed never mix.
   const galleryEntry = currentGalleryId ? gallery.find((g) => g.id === currentGalleryId) ?? null : null;
-  const dogPhotoUri = currentPhotoUri ?? (galleryEntry ? resolvePhoto(galleryEntry.uri) : null);
+  const savedPhotoUri = currentPhotoUri ?? (galleryEntry ? resolvePhoto(galleryEntry.uri) : null);
+  // A saved photo can go missing from the phone. Treat that as having no photo,
+  // so every card uses its stand-in instead of showing a blank space.
+  const photoLost = !!savedPhotoUri && savedPhotoUri === lostPhoto;
+  const dogPhotoUri = photoLost ? null : savedPhotoUri;
   const [episode, setEpisode] = useState<Episode | null>(null);
 
   const dogName = currentDogName || galleryEntry?.dogName || "";
   const displayName = dogName || currentScan?.breed || "your dog";
   const isPersonalised = !!dogName;
+
+  useEffect(() => {
+    if (!savedPhotoUri?.startsWith("file:")) return;
+    FileSystem.getInfoAsync(savedPhotoUri)
+      .then((info) => { if (!info.exists) setLostPhoto(savedPhotoUri); })
+      .catch(() => {});
+  }, [savedPhotoUri]);
+
+  // The gift previews then use a dog of the same breed. For a mix that means its
+  // main breed: the photo service's own "mix" album is random dogs.
+  const sampleBreed = currentScan?.mixBreeds?.[0] ?? currentScan?.breed;
+  useEffect(() => {
+    if (dogPhotoUri || !sampleBreed) return;
+    let current = true;
+    fetchBreedPhotos(sampleBreed, 1).then(([uri]) => { if (current) setSampleUri(uri ?? null); });
+    return () => { current = false; };
+  }, [dogPhotoUri, sampleBreed]);
 
   useEffect(() => {
     if (!currentScan?.breed) return;
@@ -623,8 +631,8 @@ export default function BreedScreen() {
       >
         {/* Hero */}
         <View style={styles.heroSection}>
-          {currentPhotoUri ? (
-            <Image source={{ uri: currentPhotoUri }} style={StyleSheet.absoluteFill} resizeMode="cover" />
+          {dogPhotoUri ? (
+            <Image source={{ uri: dogPhotoUri }} style={StyleSheet.absoluteFill} resizeMode="cover" onError={() => setLostPhoto(dogPhotoUri)} />
           ) : (
             <View style={[StyleSheet.absoluteFill, { backgroundColor: colors.navyMid, alignItems: "center", justifyContent: "center" }]}>
               <Ionicons name="paw-outline" size={60} color={colors.gold + "44"} />
@@ -722,9 +730,9 @@ export default function BreedScreen() {
               decelerationRate="fast"
               snapToInterval={PHOTO_SIZE + 10}
             >
-              {currentPhotoUri && (
+              {dogPhotoUri && (
                 <View style={styles.photoWrap}>
-                  <Image source={{ uri: currentPhotoUri }} style={[styles.photoTile, { width: PHOTO_SIZE, height: PHOTO_SIZE }]} resizeMode="cover" />
+                  <Image source={{ uri: dogPhotoUri }} style={[styles.photoTile, { width: PHOTO_SIZE, height: PHOTO_SIZE }]} resizeMode="cover" />
                   <View style={[styles.yourDogBadge, { backgroundColor: SUN, borderWidth: 2, borderColor: INK }]}>
                     <Text style={[styles.yourDogBadgeText, { color: INK }]}>
                       {dogName || "Your dog"}
@@ -822,7 +830,7 @@ export default function BreedScreen() {
           )}
 
           {/* onjjem product previews */}
-          {currentPhotoUri && <ProductMockup photoUri={currentPhotoUri} />}
+          <ProductMockup photoUri={dogPhotoUri} sampleUri={sampleUri} />
         </View>
       </ScrollView>
 

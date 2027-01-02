@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useCallback } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { rescuePhoto } from "@/lib/photoStore";
 import { useEffect } from "react";
 import type { BreedScanResult, BreedKnowledge, VibeReport } from "@/lib/gemini";
 
@@ -56,11 +57,26 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     AsyncStorage.getItem(GALLERY_STORAGE_KEY).then((data) => {
       if (data) {
         try {
-          setGallery(JSON.parse(data));
+          const saved: GalleryEntry[] = JSON.parse(data);
+          setGallery(saved);
+          rescuePhotos(saved);
         } catch {}
       }
     });
   }, []);
+
+  // Move any photo still in temporary storage before iOS deletes it.
+  const rescuePhotos = async (entries: GalleryEntry[]) => {
+    for (const entry of entries) {
+      const uri = await rescuePhoto(entry.uri, entry.id);
+      if (!uri) continue;
+      setGallery((prev) => {
+        const next = prev.map((e) => (e.id === entry.id ? { ...e, uri } : e));
+        AsyncStorage.setItem(GALLERY_STORAGE_KEY, JSON.stringify(next));
+        return next;
+      });
+    }
+  };
 
   const addToGallery = useCallback(async (entry: GalleryEntry) => {
     setGallery((prev) => {

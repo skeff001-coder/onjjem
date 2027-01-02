@@ -67,7 +67,7 @@ export function captionTimes(lines: string[], speechStart: number, speechLen: nu
   });
 }
 
-function run(bin: string, args: string[], timeoutMs: number): Promise<void> {
+export function run(bin: string, args: string[], timeoutMs: number): Promise<void> {
   return new Promise((resolve, reject) => {
     const child = spawn(bin, args, { stdio: ["ignore", "ignore", "pipe"] });
     let tail = "";
@@ -91,7 +91,7 @@ function run(bin: string, args: string[], timeoutMs: number): Promise<void> {
 
 // Filter-graph values are passed as one argument (no shell), but `,` and `:`
 // still separate filters/options inside the graph, so escape them.
-const esc = (s: string) => s.replace(/\\/g, "\\\\").replace(/:/g, "\\:").replace(/,/g, "\\,");
+export const esc = (s: string) => s.replace(/\\/g, "\\\\").replace(/:/g, "\\:").replace(/,/g, "\\,");
 
 export async function renderEpisodeVideo(o: EpisodeRenderOptions): Promise<{ durationSec: number; voiced: boolean }> {
   await mkdir(o.workDir, { recursive: true });

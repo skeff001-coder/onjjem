@@ -467,7 +467,7 @@ const INNER_VOICE_THEMES = [
 // Voice personas. The app sends only the persona id; the comedy direction for
 // each one lives here so it can be tuned without an app update. Keep ids in
 // step with canine-encyclopedia/lib/voicePersonas.ts.
-const VOICE_PERSONAS: Record<string, { name: string; style: string }> = {
+export const VOICE_PERSONAS: Record<string, { name: string; style: string }> = {
   classic: {
     name: "Classic Pup",
     style: "a cheeky, warm, wide-eyed dog thinking out loud; simple words, big feelings",
