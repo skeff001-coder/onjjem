@@ -8,18 +8,21 @@ import { pipeFfmpeg } from "./ffmpeg";
 // with Gemini "voice design" and then kept in the Google project. Who the
 // character IS (age, accent, gravel) belongs in `design`; how they feel in the
 // moment belongs in the short `style`. To change how a character sounds, edit
-// `design` AND bump DESIGN_VERSION, otherwise the stored voice is reused.
+// `design` AND raise that persona's `version`, otherwise the stored voice is
+// reused. Raise only the one you changed: a rebuilt voice never sounds quite the
+// same, so the others should be left alone.
 //
 // Called over REST because the @google/genai version on this server predates
 // these features.
 
 const API = "https://generativelanguage.googleapis.com/v1beta";
 const MODEL = "gemini-3.8-flash-tts";
-const DESIGN_VERSION = 1;
 
 export interface CharacterVoice {
   label: string;
   design: { gender: "male" | "female"; language: string; input: string };
+  /** Raise after editing `design` (1 if not set). */
+  version?: number;
   style: string;
   /** Beat of silence between caption lines. */
   pauses: boolean;
@@ -34,7 +37,8 @@ export interface CharacterVoice {
 export const CHARACTER_VOICES: Record<string, CharacterVoice> = {
   classic: {
     label: "Classic Pup",
-    design: { gender: "male", language: "en-GB", input: "A lovable animated-film dog with a bright, slightly husky, cheeky British voice. Playful and warm, with an eager smile in every word and an easy, unhurried pace." },
+    design: { gender: "male", language: "en-GB", input: "A cartoon puppy character in an animated film, performed as a creature voice and clearly not a grown man. Very high-pitched, small, light and squeaky, bouncy and breathless with excitement, with a cheeky British accent and little yappy lifts at the ends of phrases. Every word stays clear." },
+    version: 2,
     style: "cheeky and delighted",
     pauses: false,
     maxWps: 2.6,
@@ -133,7 +137,7 @@ async function google(path: string, body: unknown, timeoutMs: number): Promise<a
 const voiceIds = new Map<string, Promise<string>>();
 
 async function findOrDesign(id: string, v: CharacterVoice): Promise<string> {
-  const name = `WUD ${id} v${DESIGN_VERSION}`;
+  const name = `WUD ${id} v${v.version ?? 1}`;
   const listed = await google("voices?type=prompted&page_size=1000", null, 15_000);
   const match = (listed?.voices ?? []).find((x: any) => (x?.display_name ?? x?.displayName) === name);
   if (match?.id) return match.id;
